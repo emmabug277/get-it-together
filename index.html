@@ -1532,6 +1532,21 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
  const m=document.querySelector('#main');let tm;
  addEventListener('hashchange',()=>{m.classList.add('enter');clearTimeout(tm);tm=setTimeout(()=>m.classList.remove('enter'),700)});
 })();
+/* ---------- hosted version: update itself when a new version is uploaded ---------- */
+(()=>{if(window.claude||!/^https?:$/.test(location.protocol))return;
+ const sig=doc=>{let t='';doc.querySelectorAll('style,script:not([src])').forEach(x=>{t+=x.tagName+'\n'+x.textContent});let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+':'+t.length};
+ const mine=sig(document);let busy=false,waiting=false;
+ const idle=()=>!document.querySelector('dialog[open]')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#auth input'))&&!Object.values(pending).some(Boolean)&&!Object.values(writing).some(Boolean);
+ async function check(){if(busy||document.visibilityState!=='visible')return;busy=true;
+  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const html=await r.text();
+   const theirs=sig(new DOMParser().parseFromString(html,'text/html'));
+   if(theirs!==mine){waiting=true;tryReload()}}catch(e){}finally{busy=false}}
+ function tryReload(){if(!waiting)return;if(!idle()){setTimeout(tryReload,4000);return}
+  toast('Updating to the latest version…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()+location.hash),700)}
+ setTimeout(check,2500);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+ addEventListener('focus',check);addEventListener('pageshow',e=>{if(e.persisted)check()});
+ setInterval(check,15*60*1000)})();
 addEventListener('resize',syncSticky);try{document.fonts.ready.then(syncSticky)}catch(e){}
 try{const ro=new ResizeObserver(syncSticky);ro.observe(document.querySelector('.top'));ro.observe($('#main'))}catch(e){}
 /* ---------- manual order, drag and drop, right-click ---------- */
