@@ -194,6 +194,12 @@ body.authing>header,body.authing>main,body.authing>footer{visibility:hidden}
 #auth .amsg{margin:0;min-height:1.2em;font-size:14px;font-weight:700;color:var(--warn)}#auth .amsg.ok{color:var(--mute)}
 #auth .alinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}#auth .alinks button{border:0;background:none;padding:6px 0;font:inherit;font-weight:700;color:#6d4fe0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 #auth .afoot{margin:0}#auth .afoot a{color:inherit}
+/* header: name on top, tabs on their own row below */
+.top .wrap{flex-wrap:wrap;align-items:center!important;column-gap:10px!important;row-gap:2px}
+.top .brand{flex:1 1 auto;order:0;display:block!important;padding:12px 0 4px!important;font-size:24px}
+.top .cats-add{order:1;margin:8px 0 0!important}
+.top #cats{order:2;flex:1 1 100%!important;width:100%!important;padding-bottom:10px}
+@media(max-width:600px){.top .brand{font-size:20px;padding:10px 0 2px!important}.top .cats-add{margin-top:6px!important}}
 .tiers{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tier{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:16px;border:1px solid var(--line);background:var(--bg);opacity:.75}.tier.got{opacity:1}.tier.cur{border:2px solid #f5b301;background:color-mix(in srgb,#f5b301 10%,var(--bg))}.tier .ti{font-size:28px;line-height:1;padding-top:8px}.tier .jtags{padding-top:8px}
 .earnr{display:flex;align-items:center;gap:8px;flex:none}.earnr .btn.sm{min-height:32px;padding:0 10px}.earnl li>span:first-child{flex:1}
 dialog:has(.earnedit){width:min(760px,94vw)}.earnedit .ordi{align-items:center}.erf{flex:1;display:grid;gap:1px}.erf small{font-size:12px}.erl{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;width:100%}.erp{width:70px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:800;text-align:center}.egone{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
