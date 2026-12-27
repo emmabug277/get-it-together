@@ -23,6 +23,19 @@ body.tedit{cursor:text}.tehov{outline:2px dashed var(--ac,#2f8f6b);outline-offse
 
 [data-drag] img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 [data-drag]{-webkit-touch-callout:none}
+
+/* notifications */
+.cats-bell{padding:6px 12px!important;font-size:17px!important}
+.nstat{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--ac,#7c5cff) 8%,var(--bg));border:1px solid var(--line)}
+.nstat[data-k=on],.nstat[data-k=test]{background:color-mix(in srgb,#22a06b 10%,var(--bg))}
+.nstat .nic{font-size:24px;line-height:1}.nstat b{font-size:15px}.nstat p{margin:3px 0 0}
+.nbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nh{margin:4px 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.nup{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:280px;overflow:auto}
+.nup li{display:flex;gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line)}
+.nup li.nday{border:0;padding:10px 0 2px;font-size:12px;font-weight:800;color:var(--ink)}
+.nup .nt{flex:none;width:72px;font-size:12px;font-weight:700;color:var(--mute)}
+.nup b{display:block;font-size:14px}.nup small{display:block;color:var(--mute);font-size:12px}
 /* reading v2 */
 .reading{display:grid;gap:18px}
 .rhero{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:22px;padding:22px 26px;border-radius:28px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--voc) 16%,var(--paper)),var(--paper) 60%),var(--paper);border:1px solid color-mix(in srgb,var(--voc) 18%,var(--line));box-shadow:0 18px 40px -28px color-mix(in srgb,var(--voc) 60%,transparent)}
@@ -512,7 +525,7 @@ const setSt=m=>{$('#st').textContent=m};
 
 /* ---------- storage ---------- */
 const pending={},writing={},timers={};
-function queue(k){pending[k]=true;clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),500);render()}
+function queue(k){pending[k]=true;if(PUSHKEYS.includes(k))pushSoon();clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),500);render()}
 async function flush(k){
   if(writing[k]||!pending[k])return;pending[k]=false;
   if(mode==='db'){
@@ -551,7 +564,7 @@ async function sbLoad(user){sbUser=user;setSt('Loading your planner…');
   const{data,error}=await sb.from('planner_docs').select('key,data').eq('user_id',user.id);
   if(error){authMsg('Signed in, but your planner could not load: '+error.message);setSt('Could not load your planner. Try again in a moment.');return}
   const n=blank();(data||[]).forEach(r=>{if(KEYS.includes(r.key)&&r.data&&typeof r.data==='object')n[r.key]={...n[r.key],...r.data}});S=n;
-  mode='sb';closeAuth();setSt('Synced to your account ('+(user.email||'signed in')+')');sbFoot();render()}
+  mode='sb';closeAuth();setSt('Synced to your account ('+(user.email||'signed in')+')');sbFoot();render();setTimeout(pushSync,3000)}
 async function sbRefresh(){if(mode!=='sb'||!sbUser||Object.values(pending).some(Boolean)||Object.values(writing).some(Boolean)||document.querySelector('dialog[open]'))return;
   const{data,error}=await sb.from('planner_docs').select('key,data').eq('user_id',sbUser.id);if(error||Object.values(pending).some(Boolean))return;
   const n=blank();(data||[]).forEach(r=>{if(KEYS.includes(r.key)&&r.data&&typeof r.data==='object')n[r.key]={...n[r.key],...r.data}});S=n;render()}
@@ -576,6 +589,90 @@ function authScreen(v){closeAuth();document.body.classList.add('authing');const 
    else if(v==='reset'){r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;const{data}=await sb.auth.getUser();await sbLoad(data.user);toast('Password updated')}
   }catch(err){const m=String(err&&err.message||err);authMsg(/invalid login/i.test(m)?'That email and password don’t match. Try again or reset your password.':/already registered|already exists/i.test(m)?'That email already has an account. Try signing in instead.':/rate limit/i.test(m)?'Too many emails were sent just now. Please try again later.':/password/i.test(m)&&/(short|least|weak)/i.test(m)?'Please choose a longer password (at least 8 characters).':m)}
   btn.disabled=false})}
+
+/* ---------- reminders and push notifications ---------- */
+const REM_EV=[['','No reminder'],['at','At the start time'],['10','10 minutes before'],['30','30 minutes before'],['60','1 hour before'],['120','2 hours before'],['d1','The day before'],['d2','2 days before'],['d7','1 week before']];
+const REM_DUE=[['','No reminder'],['d0','On the due day'],['d1','The day before'],['d3','3 days before'],['d7','1 week before']];
+const REM_CH=[['','No reminder'],['d0','On the due day'],['d1','The day before'],['nag','On the due day, then daily until done']];
+const PUSHKEYS=['calendar','chores','tabs','money','ui'];
+const NOTIF=()=>S.ui.notif||(S.ui.notif={});
+const remAt=x=>(x&&x.remAt)||NOTIF().at||'09:00';
+const atLocal=(d,t)=>{const[h,m]=String(t||'09:00').split(':').map(Number),x=pd(d);x.setHours(h||0,m||0,0,0);return x.getTime()};
+const capF=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const dayWord=(d,from)=>{const n=diff(from,d);return n===0?'today':n===1?'tomorrow':n>1&&n<7?'on '+pd(d).toLocaleDateString(undefined,{weekday:'long'}):'on '+pd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const remBefore=(d,c)=>c&&c[0]==='d'?addDays(d,-Number(c.slice(1))):d;
+function remSchedule(now=Date.now(),days=35){const out=[],t0=ymd(new Date(now)),t1=addDays(t0,days),end=now+days*864e5,ymdAt=at=>ymd(new Date(at));
+ const add=(key,at,title,body,url)=>{if(at>now&&at<=end)out.push({key,at,title,body,url})};
+ for(const e of S.calendar.events||[]){const r=e.rem;if(!r||!e.date||e.date<addDays(t0,-1))continue;const T='📅 '+e.title,W=e.where?' · '+e.where:'';
+  if(e.time){const st=atLocal(e.date,e.time);
+   if(r==='at')add('ev:'+e.id,st,T,'Starting now, '+fmtT(e.time)+W,'#calendar');
+   else if(r[0]==='d'){const at=atLocal(remBefore(e.date,r),e.time);add('ev:'+e.id,at,T,capF(dayWord(e.date,ymdAt(at)))+' at '+fmtT(e.time)+W,'#calendar')}
+   else{const m=Number(r);add('ev:'+e.id,st-m*6e4,T,'In '+(m>=60?(m/60)+' hour'+(m>60?'s':''):m+' minutes')+', at '+fmtT(e.time)+W,'#calendar')}}
+  else{const d=r[0]==='d'?remBefore(e.date,r):e.date,at=atLocal(d,remAt());add('ev:'+e.id,at,T,capF(dayWord(e.date,d))+W,'#calendar')}}
+ const chore=(id,title,due,code,t,url)=>{const T='🧹 '+title;
+  if(code==='nag'){let d=due<t0?t0:due;for(let i=0;i<14&&d<=t1;i++,d=addDays(d,1))add('ch:'+id+':'+d,atLocal(d,t),T,d===due?'Due today':'Still to do, due '+jLong(due),url)}
+  else{const d=remBefore(due,code);add('ch:'+id+':'+d,atLocal(d,t),T,code==='d0'?'Due today':'Due '+dayWord(due,d),url)}};
+ for(const c of S.chores.items||[])if(c.rem&&c.due&&!c.done)chore(c.id,c.title,c.due,c.rem,remAt(c),'#chores');
+ for(const t of S.tabs.list||[])for(const c of t.sections||[]){const it=c.items||[];
+  if(isChoreCat(c)){for(const x of it){if(!x.rem)continue;const nx=chNext(x);if(nx)chore(x.id,x.title,nx,x.rem,remAt(x),'#t-'+t.id)}}
+  else if(isHabitCat(c)){for(const x of it){if(!x.remAt||(x.status&&x.status!=='Active'))continue;const ds=hbDays(x),lg=x.log||[];
+   for(let d=t0;d<=t1;d=addDays(d,1)){if(x.start&&d<x.start)continue;if(!ds.includes(pd(d).getDay())||lg.includes(d))continue;add('hab:'+x.id+':'+d,atLocal(d,x.remAt),'✨ '+x.title,x.why||'Time for your habit','#t-'+t.id)}}}}
+ for(const b of S.money.bills||[]){if(!b.rem)continue;for(const d of billDates(b,t0,addDays(t1,7))){if(b.paid&&b.paid[d])continue;const f=remBefore(d,b.rem);add('bill:'+b.id+':'+d,atLocal(f,remAt(b)),'💸 '+b.name+(b.amount?' · '+money(b.amount):''),(b.rem==='d0'?'Due today':'Due '+dayWord(d,f))+(b.autopay?' (autopay)':''),'#finances')}}
+ for(const f of S.money.funds||[]){if(f.done)continue;const P=fundPlan(f);if(P.tgt&&P.left<=0)continue;
+  if(f.rem&&f.due){const d=remBefore(f.due,f.rem);add('fund:'+f.id,atLocal(d,remAt(f)),'🎯 '+f.name,(f.rem==='d0'?'Your goal date is today':'Your goal date is '+dayWord(f.due,d))+' · '+money(P.saved)+' of '+money(P.tgt)+' saved','#finances')}
+  if(f.remMo){let d=t0.slice(0,8)+'01';if(d<t0)d=chAdd(d,1,'month');for(;d<=t1;d=chAdd(d,1,'month'))add('fundmo:'+f.id+':'+d,atLocal(d,remAt(f)),'🎯 Save for '+f.name,P.perMo?'Set aside '+money(P.perMo)+' this month':'Time to add to this savings goal','#finances')}}
+ return out.sort((a,b)=>a.at-b.at).slice(0,400)}
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const hosted=()=>!window.claude&&/^https?:$/.test(location.protocol);
+let swReg=null;
+async function swInit(){if(swReg)return swReg;if(!hosted()||!('serviceWorker' in navigator))return null;try{swReg=await navigator.serviceWorker.register('sw.js');return swReg}catch(e){return null}}
+if(hosted()){swInit();try{navigator.serviceWorker.addEventListener('message',e=>{const u=e.data&&e.data.nav;if(u&&u.startsWith('#'))location.hash=u})}catch(e){}
+ [['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']].forEach(([r,h])=>{if(!document.querySelector('link[rel="'+r+'"]')){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}});
+ [['apple-mobile-web-app-capable','yes'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-title','Get It Together'],['theme-color','#7c5cff']].forEach(([n,c])=>{if(!document.querySelector('meta[name="'+n+'"]')){const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m)}})}
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const devName=()=>{const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad/.test(u)||isIOS?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Computer')+(standalone()?' app':' browser')};
+async function pushState(){if(window.claude)return'claude';if(!hosted()||mode!=='sb')return'local';
+ if(!pushCan())return isIOS&&!standalone()?'install':'unsupported';if(Notification.permission==='denied')return'denied';
+ const r=await swInit();const sub=r&&await r.pushManager.getSubscription().catch(()=>null);return sub&&Notification.permission==='granted'?'on':'off'}
+async function pushOn(){const st=await pushState();if(st==='claude'||st==='local'||st==='install'||st==='unsupported'||st==='denied')return st;
+ const perm=await Notification.requestPermission();if(perm!=='granted')return perm==='denied'?'denied':'off';
+ const r=await swInit();if(!r)return'unsupported';await navigator.serviceWorker.ready;
+ const{data:key,error}=await sb.rpc('get_vapid_public');if(error)return'noserver';if(!key)return'warming';
+ let sub=await r.pushManager.getSubscription();
+ if(sub){const k=sub.options&&sub.options.applicationServerKey,a=k?new Uint8Array(k):null,b=ub64(key);if(!a||a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe();sub=null}}
+ if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});
+ const j=sub.toJSON(),res=await sb.rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_device:devName()});if(res.error)return'noserver';
+ if(!NOTIF().on){NOTIF().on=true;queue('ui')}await pushSync();return'on'}
+async function pushOff(quiet){try{const r=hosted()&&swReg;const sub=r&&await r.pushManager.getSubscription();if(sub){if(sb&&sbUser)await sb.rpc('remove_push_sub',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){if(!quiet)throw e}}
+async function pushTest(){const{error}=await sb.from('push_queue').insert({user_id:sbUser.id,fire_at:new Date().toISOString(),title:'🔔 Get It Together',body:'Notifications are working. You’re all set!',url:'#today',tag:'test'});return error?'noserver':'test'}
+let pushT=null,pushBusy=false;
+function pushSoon(){clearTimeout(pushT);pushT=setTimeout(pushSync,4000)}
+async function pushSync(){if(mode!=='sb'||!sb||!sbUser||!(S.ui.notif&&S.ui.notif.on))return;if(pushBusy){pushSoon();return}pushBusy=true;
+ try{const lim=Date.now()+60000,cut=new Date(lim).toISOString(),rows=remSchedule().filter(r=>r.at>lim).map(r=>({user_id:sbUser.id,fire_at:new Date(r.at).toISOString(),title:String(r.title).slice(0,140),body:String(r.body||'').slice(0,240),url:r.url||'',tag:r.key}));
+  const d=await sb.from('push_queue').delete().eq('user_id',sbUser.id).is('sent_at',null).gt('fire_at',cut);if(d.error)throw d.error;
+  for(let i=0;i<rows.length;i+=200){const x=await sb.from('push_queue').insert(rows.slice(i,i+200));if(x.error)throw x.error}}
+ catch(e){console.warn('Reminder sync failed',e)}pushBusy=false}
+const NSTAT={
+ claude:['ℹ️','Notifications work in your hosted app','This copy inside Claude can’t send notifications. Open Get It Together from your website (and your Home Screen on iPhone), sign in, and turn them on there.',''],
+ local:['ℹ️','Sign in to use notifications','Notifications need your account so the server knows when to remind you.',''],
+ install:['📲','Add the app to your Home Screen first','On iPhone, notifications only work in the Home Screen app. In Safari tap Share → Add to Home Screen, then open Get It Together from that icon and come back here.',''],
+ unsupported:['⚠️','This browser can’t show notifications','Try Safari on iPhone (from the Home Screen app), or Chrome, Edge or Safari on a computer.',''],
+ denied:['🔕','Notifications are blocked','',''],
+ off:['🔕','Notifications are off on this device','Turn them on to get reminders on this phone or computer, even when the app is closed.','<button type="button" class="btn" data-nact="on">Turn on notifications</button>'],
+ on:['🔔','Notifications are on for this device','Reminders arrive even when the app is closed. Each phone or computer you use needs its own switch.','<button type="button" class="btn ghost sm" data-nact="test">Send a test</button><button type="button" class="btn ghost sm" data-nact="off">Turn off on this device</button>'],
+ warming:['⏳','Almost ready','The notification server is finishing its first-time setup. Try again in about a minute.','<button type="button" class="btn" data-nact="on">Try again</button>'],
+ noserver:['⚠️','The notification server isn’t set up yet','Whoever runs this app needs to finish the notification setup in Supabase.','<button type="button" class="btn ghost sm" data-nact="on">Try again</button>'],
+ test:['✅','Test sent','It should arrive within about a minute. You can close the app to see it on your lock screen.','<button type="button" class="btn ghost sm" data-nact="off">Turn off on this device</button>']};
+function nstatHtml(k){const x=NSTAT[k]||NSTAT.off,dn=k==='denied'?(isIOS?'Open your iPhone’s Settings → Notifications → Get It Together and allow notifications, then come back.':'Allow notifications for this site in your browser’s settings (the icon next to the address bar), then try again.'):x[2];
+ return `<div class="nstat" data-k="${k}"><span class="nic">${x[0]}</span><div><b>${esc(x[1])}</b><p class="sm mute">${esc(dn)}</p>${x[3]?`<div class="nbtns">${x[3]}</div>`:''}</div></div>`}
+function nupHtml(){const L=remSchedule().slice(0,15),t0=today();
+ if(!L.length)return '<p class="nh">Coming up</p><p class="sm mute">No reminders yet. Open an event, chore, habit, bill or savings goal and choose <b>🔔 Remind me</b>.</p>';
+ let last='';return '<p class="nh">Coming up</p><ul class="nup">'+L.map(r=>{const d=ymd(new Date(r.at)),hd=d===last?'':(last=d,`<li class="nday">${esc(capF(dayWord(d,t0)).replace(/^On /,''))}</li>`);return hd+`<li><span class="nt">${esc(new Date(r.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</span><span><b>${esc(r.title)}</b><small>${esc(r.body||'')}</small></span></li>`}).join('')+'</ul>'}
+async function notifDialog(){const st=await pushState();
+ form('Reminders and notifications',[{k:'_s',t:'html',id:'nstatbox',html:nstatHtml(st)},{k:'at',l:'Usual reminder time',t:'time',h:'Used for chores, bills, savings goals and all-day events, unless you pick a time on the item.'},{k:'_u',t:'html',html:nupHtml()}],{at:NOTIF().at||'09:00'},
+  v=>{const a=v.at||'09:00';if(a!==(NOTIF().at||'09:00')){NOTIF().at=a;queue('ui');toast('Usual reminder time set to '+fmtT(a))}},null,'Done')}
 async function init(){
   render();
   const timer=setTimeout(()=>useLocal('Your account storage did not answer, so changes stay in this browser for now.'),10000);
@@ -946,7 +1043,7 @@ function fundsBody(){const F=S.money.funds;
  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">${act.map(fundCard).join('')}</div>${arch.length?`<details style="margin-top:16px"><summary>Finished (${arch.length})</summary><div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">${arch.map(fundCard).join('')}</div></details>`:''}`}
 function fundStats(){const F=S.money.funds.filter(f=>!f.done),saved=F.reduce((a,f)=>a+fSaved(f),0),tgt=F.reduce((a,f)=>a+(Number(f.target)||0),0),mo=F.reduce((a,f)=>a+(fundPlan(f).perMo||0),0),soon=F.filter(f=>f.due&&f.due>=today()&&fundPlan(f).left>0).sort((a,b)=>a.due.localeCompare(b.due))[0];
  return `<div class="stats"><div class="stat" style="--c:var(--mon)"><p class="sm mute">Set aside</p><p class="big">${money(saved)}</p><p class="sm mute">across ${plural(F.length,'expense')}</p></div><div class="stat" style="--c:var(--gold)"><p class="sm mute">Saving toward</p><p class="big">${money(tgt)}</p><p class="sm mute">${tgt?Math.min(100,Math.round(saved/tgt*100)):0}% saved overall</p></div><div class="stat" style="--c:var(--cal)"><p class="sm mute">To stay on track</p><p class="big">${money(mo)}</p><p class="sm mute">${soon?'a month · next: '+esc(soon.name)+', '+esc(jLong(soon.due)):'a month'}</p></div></div><br>`}
-function fundForm(f){form(f.id?'Edit expense':'Save up for an expense',[{k:'name',l:'What you’re saving for',req:1,h:'e.g. New tires, Roof repair, Holiday gifts'},{k:'cat',l:'Category',t:'select',o:FCATS,half:1},{k:'target',l:'Goal amount',t:'number',req:1,half:1},{k:'due',l:'Need it by',t:'date',half:1,h:'Optional'},{k:'every',l:'Repeats',t:'select',o:FREP,half:1,h:'For costs that come back, like an oil change'},{k:'start',l:'Already saved',t:'number',half:1,h:'Optional'},{k:'plan',l:'Plan to save each month',t:'number',half:1,h:'Optional'},{k:'notes',l:'Notes',t:'textarea',h:'Quotes, where the money is kept, links'},...(f.id?[{k:'done',l:'Finished, move it out of the way',t:'check'}]:[])],{cat:'Other',every:'',...f},
+function fundForm(f){form(f.id?'Edit expense':'Save up for an expense',[{k:'name',l:'What you’re saving for',req:1,h:'e.g. New tires, Roof repair, Holiday gifts'},{k:'cat',l:'Category',t:'select',o:FCATS,half:1},{k:'target',l:'Goal amount',t:'number',req:1,half:1},{k:'due',l:'Need it by',t:'date',half:1,h:'Optional'},{k:'every',l:'Repeats',t:'select',o:FREP,half:1,h:'For costs that come back, like an oil change'},{k:'start',l:'Already saved',t:'number',half:1,h:'Optional'},{k:'plan',l:'Plan to save each month',t:'number',half:1,h:'Optional'},{k:'rem',l:'🔔 Remind me before “Need it by”',t:'select',o:REM_DUE,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},{k:'remMo',l:'🔔 Remind me on the 1st of each month to set money aside',t:'check'},{k:'notes',l:'Notes',t:'textarea',h:'Quotes, where the money is kept, links'},...(f.id?[{k:'done',l:'Finished, move it out of the way',t:'check'}]:[])],{cat:'Other',every:'',...f},
  v=>{['target','start','plan'].forEach(k=>{v[k]=v[k]===''||v[k]==null?'':Math.abs(Number(v[k])||0)});upsert(S.money.funds,{entries:[],...f,...v,id:f.id||uidg()});queue('money')},f.id&&(()=>{drop(S.money.funds,f.id);queue('money');toast('Deleted '+f.name)}))}
 function fentryForm(f,e,kind){const sp=(e.kind||kind)==='spend',rep=Number(f.every)||0;form(e.id?'Edit entry':sp?'Spend from '+f.name:'Add money to '+f.name,[{k:'kind',l:'What happened',t:'select',o:[['add','Set money aside'],['spend','Spent it']],fixed:1},{k:'amt',l:'Amount',t:'number',req:1,half:1},{k:'date',l:'Date',t:'date',half:1},{k:'note',l:'Note',h:'Optional'},...(!e.id&&rep?[{k:'roll',l:'Start saving for the next one (moves the target date '+(rep===12?'a year':rep+' months')+' ahead)',t:'check'}]:[])],{kind:kind||'add',date:today(),amt:sp&&!e.id?Math.max(0,fSaved(f))||'':'',roll:sp,...e},
  v=>{const{roll,...r}=v;r.amt=Math.abs(Number(r.amt)||0);f.entries=f.entries||[];upsert(f.entries,{...e,...r,id:e.id||uidg()});if(roll&&r.kind==='spend'&&rep){const base=f.due&&f.due>today()?f.due:(r.date||today());f.due=chAdd(base,rep,'month');toast('Logged. Next target: '+jLong(f.due))}queue('money')},e.id&&(()=>{drop(f.entries,e.id);queue('money')}))}
@@ -968,7 +1065,7 @@ function chDone(c,who){if(c.done)return;const on=today(),occ=c.due||on,key='c:'+
   S.chores.log.push({id:uidg(),cid:c.id,title:c.title,room:c.room||'',who:who!==undefined?who:(c.who||''),date:on,occ,key});c.last=on;
   if(chStep(c,on)){let n=chStep(c,occ),g=0;while(n&&n<=on&&g<400){n=chStep(c,n);g++}c.due=n}else c.done=true;
   award('chores',key,PTS.chore,true);queue('chores');if(c.done)toast('Done. This one-off chore is finished.')}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{k:'title',l:'Chore',req:1,h:'e.g. Take out the trash, vacuum, water plants'},{k:'room',l:'Where',t:'select',o:CROOMS,half:1},{k:'who',l:'Who',t:'select',o:[['','Anyone'],...S.family.members.map(m=>[m.id,m.name])],half:1},{k:'freq',l:'How often',t:'select',o:CFREQ,half:1},{k:'every',l:'Days between (for "Every few days")',t:'number',half:1},{k:'due',l:'Next due',t:'date'},{k:'notes',l:'Notes',t:'textarea'}],{room:'Kitchen',who:'',freq:'weekly',every:3,due:today(),...c},
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{k:'title',l:'Chore',req:1,h:'e.g. Take out the trash, vacuum, water plants'},{k:'room',l:'Where',t:'select',o:CROOMS,half:1},{k:'who',l:'Who',t:'select',o:[['','Anyone'],...S.family.members.map(m=>[m.id,m.name])],half:1},{k:'freq',l:'How often',t:'select',o:CFREQ,half:1},{k:'every',l:'Days between (for "Every few days")',t:'number',half:1},{k:'due',l:'Next due',t:'date'},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_CH,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},{k:'notes',l:'Notes',t:'textarea'}],{room:'Kitchen',who:'',freq:'weekly',every:3,due:today(),...c},
   v=>{v.every=Math.max(1,Math.round(Number(v.every)||3));if(!v.due)v.due=today();upsert(S.chores.items,{last:'',...c,...v,done:false,id:c.id||uidg()});queue('chores')},c.id&&(()=>{drop(S.chores.items,c.id);queue('chores')}))}
 function chlogForm(e){form('Edit completed chore',[{k:'who',l:'Done by',t:'select',o:[['','Anyone'],...S.family.members.map(m=>[m.id,m.name])],half:1},{k:'date',l:'Date',t:'date',half:1}],{...e},
   v=>{upsert(S.chores.log,{...e,...v});queue('chores')},()=>{drop(S.chores.log,e.id);award('chores',e.key,0,false);queue('chores')},'Save')}
@@ -1219,7 +1316,7 @@ function syncTabs(){if(!TABBASE){const n=$('#cats');TABBASE=n?[...n.querySelecto
  S.tabs.list.forEach(t=>{VIEWS['t-'+t.id]=()=>vTab(t);CATPAGE['t-'+t.id]='t-'+t.id});
  const nav=$('#cats');if(!nav)return;document.querySelectorAll('#cats .ctab,.cats-add').forEach(x=>x.remove());
  nav.insertAdjacentHTML('beforeend',S.tabs.list.map(t=>`<a href="#t-${esc(t.id)}" data-cat="t-${esc(t.id)}" class="ctab" style="--c:${okColor(t.color)}">${t.icon?esc(t.icon)+' ':''}${esc(t.name)}</a>`).join(''));const ord=Array.isArray(S.tabs.order)?S.tabs.order:[];if(ord.length){const els=[...nav.querySelectorAll('a[data-cat]')],by=k=>els.find(a=>a.dataset.cat===k);ord.forEach(k=>{const a=by(k);a&&nav.appendChild(a)});els.filter(a=>!ord.includes(a.dataset.cat)).forEach(a=>nav.appendChild(a))}
- nav.insertAdjacentHTML('afterend','<button type="button" class="cats-add" data-act="add-tab" aria-label="Add a tab" title="Add a tab">+<span class="t"> Tab</span></button><button type="button" class="cats-add cats-ord" data-act="order-tabs" aria-label="Rearrange tabs" title="Rearrange tabs">⇅</button>')}
+ nav.insertAdjacentHTML('afterend','<button type="button" class="cats-add" data-act="add-tab" aria-label="Add a tab" title="Add a tab">+<span class="t"> Tab</span></button><button type="button" class="cats-add cats-ord" data-act="order-tabs" aria-label="Rearrange tabs" title="Rearrange tabs">⇅</button><button type="button" class="cats-add cats-bell" data-act="notif" aria-label="Reminders and notifications" title="Reminders and notifications">🔔</button>')}
 function orderForm(){const items=[...$('#cats').querySelectorAll('a[data-cat]')].map(a=>[a.dataset.cat,a.textContent.trim()]);
  form('Rearrange tabs',[{k:'order',l:'Drag a tab by its handle, or use the arrows',t:'order',o:items}],{},v=>{S.tabs.order=v.order;queue('tabs');toast('Tab order saved')},null,'Save order');
  const b=$('#dlgB');b.insertAdjacentHTML('beforeend','<div class="acts" style="grid-column:span 2"><button type="button" class="btn ghost sm" data-ordreset>Reset to the original order</button></div>')}
@@ -1345,6 +1442,7 @@ function habForm(t,c,x){const areas=[...new Set([...HAREAS.map(a=>a[0]),...c.ite
  {k:'area',l:'Area',half:1,list:areas,h:'Pick one or type your own'},{k:'status',l:'Status',t:'select',o:['Active','Paused','Stopped'],half:1},
  {k:'start',l:'Start date',t:'date',half:1,h:'When you began (or will begin)'},{k:'why',l:'Why it matters',half:1,h:'Optional, a reminder to yourself'},
  {k:'days',l:'Which days',t:'days'},
+ {k:'remAt',l:'🔔 Remind me at',t:'time',half:1,h:'On the days above. Leave blank for no reminder'},
  {k:'h1',l:'How to start and keep going',t:'h',h:'Bullet points: first steps, cues, rewards, what to do if you slip. Press Enter for the next one.'},
  {k:'tips',l:'',t:'steps',ph:'e.g. Do it right after breakfast',add:'+ Add a bullet point'},
  {k:'notes',l:'Notes',t:'textarea'}],
@@ -1378,7 +1476,7 @@ function chForm(t,c,x){const ppl=(S.family.members||[]).map(m=>m.name).filter(Bo
  {k:'type',l:'Type',t:'pick',o:chTypes(c),half:1,h:'Pick one, or add your own'},{k:'room',l:'Room or area',t:'pick',o:chRooms(c),half:1,h:'Optional'},
  {k:'h1',l:'How often',t:'h'},
  {k:'every',l:'Every',t:'number',half:1},{k:'unit',l:'Repeat',t:'select',o:CHUNITS,half:1},
- {k:'last',l:'Last completed',t:'date',half:1,h:'Leave blank if never'},{k:'start',l:'First due',t:'date',half:1,h:'Used until it is done once'},
+ {k:'last',l:'Last completed',t:'date',half:1,h:'Leave blank if never'},{k:'start',l:'First due',t:'date',half:1,h:'Used until it is done once'},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_CH,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},
  {k:'mins',l:'Takes about (minutes)',t:'number',half:1},{k:'who',l:'Who does it',half:1,list:ppl,h:'Optional'},
  {k:'h2',l:'Steps',t:'h',h:'The tasks it takes to finish this chore. Press Enter to add the next one.'},
  {k:'steps',l:'',t:'steps'},
@@ -1400,6 +1498,7 @@ function field(f,v,i){const id='f'+i,val=v??f.d??'',req=f.req?' required':'';
   if(f.t==='hlib')return hlibField(f,id);
   if(f.t==='steps'){const sv=Array.isArray(val)?val:[];return `<div class="fld">${f.l?`<span>${esc(f.l)}</span>`:''}<ol class="stepl" id="${id}" data-ph="${esc(f.ph||'')}">${sv.map(st=>stepRow(st,f.ph)).join('')}</ol><div class="acts"><button type="button" class="btn ghost sm" data-stepadd="${id}">${esc(f.add||'+ Add a step')}</button></div>${f.h?`<small>${esc(f.h)}</small>`:''}</div>`}
   if(f.t==='order')return `<div class="fld"><span>${esc(f.l)}</span><ol class="ordl" id="${id}">${f.o.map(([k,n])=>`<li class="ordi" data-k="${esc(k)}"><span class="ordh" aria-hidden="true">⠿</span><span class="ordn">${esc(n)}</span><button type="button" class="btn ghost sm" data-ordmv="-1" aria-label="Move ${esc(n)} up">↑</button><button type="button" class="btn ghost sm" data-ordmv="1" aria-label="Move ${esc(n)} down">↓</button></li>`).join('')}</ol></div>`;
+  if(f.t==='html')return `<div class="fld nhtml"${f.id?` id="${f.id}"`:''}>${f.html}</div>`;
   if(f.t==='h')return `<div class="fld-h">${esc(f.l)}${f.h?`<small>${esc(f.h)}</small>`:''}</div>`;
   if(f.t==='sched'){const sv=Array.isArray(val)?val:[],ord=[1,2,3,4,5,6,0];return `<div class="fld"><span>${esc(f.l)}</span><div class="sched" data-sched="${id}">${ord.map(j=>{const r=sv.find(x=>x.day===j)||{};return `<div class="srow${r.day===j?' on':''}"><label><input type="checkbox" id="${id}_${j}" ${r.day===j?'checked':''}> ${esc(DOW[j])}</label><input type="time" id="${id}_${j}s" value="${esc(r.start||'')}" aria-label="${esc(DOW[j])} start"><span class="mute">to</span><input type="time" id="${id}_${j}e" value="${esc(r.end||'')}" aria-label="${esc(DOW[j])} end"></div>`}).join('')}</div><div class="acts"><button type="button" class="btn ghost sm" data-scopy="${id}">Copy first day's hours to all ticked days</button></div>${f.h?`<small>${esc(f.h)}</small>`:''}</div>`}
   if(f.t==='days'){const dv=Array.isArray(val)?val:[];return `<div class="fld"><span>${esc(f.l)}</span><div class="days">${DOW.map((d,j)=>`<label><input type="checkbox" id="${id}_${j}" ${dv.includes(j)?'checked':''}> ${esc(d)}</label>`).join('')}</div></div>`}
@@ -1413,7 +1512,7 @@ function field(f,v,i){const id='f'+i,val=v??f.d??'',req=f.req?' required':'';
 function form(title,fields,v,onSave,onDel,ok){cur={fields,onSave,onDel};$('#dlgT').textContent=title;$('#dlgOk').textContent=ok||'Save';
   $('#dlgB').innerHTML=fields.map((f,i)=>field(f,v[f.k],i)).join('');const d=$('#dlgDel');d.hidden=!onDel;d.textContent='Delete';d.dataset.arm='';
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}const f=$('#dlgB input,#dlgB select,#dlgB textarea');f&&f.focus()}
-$('#dlgF').addEventListener('submit',e=>{e.preventDefault();const o={};cur.fields.forEach((f,i)=>{if(f.t==='h')return;if(f.t==='stars'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='cover'){o[f.k]=$('#f'+i).value;return}if(f.t==='earnlist'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.k,label:li.querySelector('.erl').value.trim(),pts:Math.max(0,Math.round(Number(li.querySelector('.erp').value)||0)),...(li.dataset.auto?{auto:true}:{link:(li.querySelector('.erlink')||{}).value||''})})).filter(e=>e.label);return}if(f.t==='pick'){const el=$('#f'+i);o[f.k]=el.value==='__new'?(el.dataset.prev||''):el.value;o['_opts_'+f.k]=[...el.options].filter(x=>!x.dataset.x).map(x=>x.value).filter(x=>x&&x!=='__new');return}if(f.t==='hlib'){o[f.k]=[...$('#f'+i).querySelectorAll('input:checked')].map(x=>Number(x.value));return}if(f.t==='steps'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.id||uidg(),text:li.querySelector('input').value.trim(),done:li.dataset.done==='1'})).filter(x=>x.text);return}if(f.t==='order'){o[f.k]=[...$('#f'+i).children].map(li=>li.dataset.k);return}if(f.t==='sched'){o[f.k]=[1,2,3,4,5,6,0].filter(j=>$('#f'+i+'_'+j).checked).map(j=>({day:j,start:$('#f'+i+'_'+j+'s').value,end:$('#f'+i+'_'+j+'e').value}));return}if(f.t==='days'){o[f.k]=[0,1,2,3,4,5,6].filter(j=>$('#f'+i+'_'+j).checked);return}const el=$('#f'+i);o[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim()});optSave();dlg.close();cur.onSave(o)});
+$('#dlgF').addEventListener('submit',e=>{e.preventDefault();const o={};cur.fields.forEach((f,i)=>{if(f.t==='h'||f.t==='html')return;if(f.t==='stars'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='cover'){o[f.k]=$('#f'+i).value;return}if(f.t==='earnlist'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.k,label:li.querySelector('.erl').value.trim(),pts:Math.max(0,Math.round(Number(li.querySelector('.erp').value)||0)),...(li.dataset.auto?{auto:true}:{link:(li.querySelector('.erlink')||{}).value||''})})).filter(e=>e.label);return}if(f.t==='pick'){const el=$('#f'+i);o[f.k]=el.value==='__new'?(el.dataset.prev||''):el.value;o['_opts_'+f.k]=[...el.options].filter(x=>!x.dataset.x).map(x=>x.value).filter(x=>x&&x!=='__new');return}if(f.t==='hlib'){o[f.k]=[...$('#f'+i).querySelectorAll('input:checked')].map(x=>Number(x.value));return}if(f.t==='steps'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.id||uidg(),text:li.querySelector('input').value.trim(),done:li.dataset.done==='1'})).filter(x=>x.text);return}if(f.t==='order'){o[f.k]=[...$('#f'+i).children].map(li=>li.dataset.k);return}if(f.t==='sched'){o[f.k]=[1,2,3,4,5,6,0].filter(j=>$('#f'+i+'_'+j).checked).map(j=>({day:j,start:$('#f'+i+'_'+j+'s').value,end:$('#f'+i+'_'+j+'e').value}));return}if(f.t==='days'){o[f.k]=[0,1,2,3,4,5,6].filter(j=>$('#f'+i+'_'+j).checked);return}const el=$('#f'+i);o[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim()});optSave();dlg.close();cur.onSave(o)});
 $('#dlgX').onclick=()=>dlg.close();
 $('#dlgB').addEventListener('click',e=>{const st=e.target.closest('[data-star]');if(st&&st.closest('[data-starsel]')){const g=st.closest('[data-starsel]'),n=Number(st.dataset.star);$('#'+g.dataset.starsel).value=n||'';g.querySelectorAll('[data-star]').forEach(b=>{const i=Number(b.dataset.star);if(i){b.classList.toggle('on',i<=n);b.setAttribute('aria-checked',i===n)}});g.querySelector('.starclr').textContent=n?'Clear':'Not rated';return}
  const rm=e.target.closest('[data-coverrm]');if(rm){const w=rm.closest('[data-cover]');setCover(w,'');return}});
@@ -1456,7 +1555,7 @@ $('#dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-scopy]')
 $('#dlgDel').onclick=()=>{const b=$('#dlgDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to delete';return}dlg.close();cur.onDel()};
 
 const nn=(o,k)=>o.id?null:k;
-function evForm(e){form(e.id?'Edit event':'New event',[{k:'title',l:'Title',req:1},{k:'date',l:'Date',t:'date',req:1,half:1},{k:'cat',l:'Label',t:'select',fixed:1,o:[...new Set([...evLabels().map(l=>l.name),...(e.cat&&!evLabels().some(l=>l.name===e.cat)?[e.cat]:[])])],half:1},{k:'time',l:'Starts',t:'time',half:1},{k:'end',l:'Ends',t:'time',half:1},{k:'where',l:'Where'},{k:'notes',l:'Notes',t:'textarea'}],e,
+function evForm(e){form(e.id?'Edit event':'New event',[{k:'title',l:'Title',req:1},{k:'date',l:'Date',t:'date',req:1,half:1},{k:'cat',l:'Label',t:'select',fixed:1,o:[...new Set([...evLabels().map(l=>l.name),...(e.cat&&!evLabels().some(l=>l.name===e.cat)?[e.cat]:[])])],half:1},{k:'time',l:'Starts',t:'time',half:1},{k:'end',l:'Ends',t:'time',half:1},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_EV,h:'No start time? It reminds you at your usual reminder time.'},{k:'where',l:'Where'},{k:'notes',l:'Notes',t:'textarea'}],e,
   v=>{upsert(S.calendar.events,{...e,...v,id:e.id||uidg()});queue('calendar')},e.id&&(()=>{drop(S.calendar.events,e.id);queue('calendar')}))}
 function asForm(a){form(a.id?'Edit assignment':'New assignment',[{k:'title',l:'Title',req:1},{k:'course',l:'Course',t:'select',o:[['','No course'],...S.studies.courses.map(c=>[c.id,c.name])],half:1},{k:'type',l:'Type',t:'select',o:[...ATYPES.map(t=>[t,t+' · '+PTS.as[t]+' pts']),...(a.type&&!ATYPES.includes(a.type)?[[a.type,a.type+' · '+asPts(a)+' pts']]:[])],half:1},{k:'due',l:'Due date',t:'date',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'grade',l:'Grade',half:1,h:'Optional'},{k:'done',l:'Completed',t:'check'},{k:'notes',l:'Notes',t:'textarea'}],a,
   v=>{const o={...a,...v,id:a.id||uidg()};upsert(S.studies.assignments,o);queue('studies');award('studies','a:'+o.id,asPts(o),!!o.done)},a.id&&(()=>{drop(S.studies.assignments,a.id);queue('studies')}))}
@@ -1467,7 +1566,7 @@ function logForm(l){if(!S.studies.courses.length){toast('Add a course first');re
   v=>{const o={...l,...v,id:l.id||uidg()};upsert(S.studies.log,o);queue('studies');award('studies','l:'+o.id,logPts(o),true)},l.id&&(()=>{drop(S.studies.log,l.id);queue('studies');award('studies','l:'+l.id,0,false)}),l.id?'Save':'Log it')}
 const INCCATS=['Paycheck','Side job','Gift','Refund','Other'];
 function oldDate(b){if(b.date)return b.date;if(b.day){const T=new Date(),y=T.getFullYear(),m=T.getMonth();return ymd(new Date(y,m,Math.min(+b.day,new Date(y,m+1,0).getDate())))}return today()}
-function billForm(b){form(b.id?'Edit bill':'New bill',[{k:'name',l:'Bill',req:1},{k:'amount',l:'Amount',t:'number',req:1,half:1},{k:'category',l:'Category',t:'select',o:[...BILLCATS,...(b.category&&!BILLCATS.includes(b.category)?[b.category]:[])],half:1},{k:'freq',l:'Frequency',t:'select',o:FREQ,half:1},{k:'date',l:'Due date',t:'date',req:1,half:1,h:'Repeating bills continue from this date'},{k:'autopay',l:'Paid automatically (autopay)',t:'check'},{k:'notes',l:'Notes',t:'textarea'}],{category:BILLCATS[0],...b,freq:fKey(b.freq||'monthly'),date:oldDate(b)},
+function billForm(b){form(b.id?'Edit bill':'New bill',[{k:'name',l:'Bill',req:1},{k:'amount',l:'Amount',t:'number',req:1,half:1},{k:'category',l:'Category',t:'select',o:[...BILLCATS,...(b.category&&!BILLCATS.includes(b.category)?[b.category]:[])],half:1},{k:'freq',l:'Frequency',t:'select',o:FREQ,half:1},{k:'date',l:'Due date',t:'date',req:1,half:1,h:'Repeating bills continue from this date'},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_DUE,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},{k:'autopay',l:'Paid automatically (autopay)',t:'check'},{k:'notes',l:'Notes',t:'textarea'}],{category:BILLCATS[0],...b,freq:fKey(b.freq||'monthly'),date:oldDate(b)},
   v=>{const o={paid:{},...b,...v,id:b.id||uidg()};delete o.day;upsert(S.money.bills,o);queue('money')},b.id&&(()=>{drop(S.money.bills,b.id);queue('money')}))}
 function incForm(b){form(b.id?'Edit income':'New income',[{k:'name',l:'Income source',req:1,h:'e.g. Paycheck, a side job'},{k:'amount',l:'Amount',t:'number',req:1,half:1},{k:'category',l:'Type',t:'select',o:[...INCCATS,...(b.category&&!INCCATS.includes(b.category)?[b.category]:[])],half:1},{k:'freq',l:'Frequency',t:'select',o:FREQ,half:1},{k:'date',l:'Pay date',t:'date',req:1,half:1,h:'Repeating income continues from this date'},{k:'notes',l:'Notes',t:'textarea'}],{category:INCCATS[0],freq:'monthly',date:today(),...b,freq:fKey(b.freq||'monthly')},
   v=>{upsert(S.money.income,{received:{},...b,...v,id:b.id||uidg()});queue('money')},b.id&&(()=>{drop(S.money.income,b.id);queue('money')}))}
@@ -1530,7 +1629,7 @@ const A={
  'cal-today':()=>{calM=today().slice(0,7);calSel=today();render()},
  'mon-prev':()=>{monOff--;render()},'mon-next':()=>{monOff++;render()},'mon-now':()=>{monOff=0;render()},
  'sample':()=>sample(),
- 'sb-out':async()=>{await Promise.all(KEYS.filter(k=>pending[k]).map(k=>flush(k)));await sb.auth.signOut();toast('Signed out')},
+ 'sb-out':async()=>{await Promise.all(KEYS.filter(k=>pending[k]).map(k=>flush(k)));await pushOff(true);await sb.auth.signOut();toast('Signed out')},
  'sb-del':()=>form('Delete your account?',[{k:'h1',l:'This permanently erases your planner and your account. It can’t be undone.',t:'h',h:'Tip: use Copy backup first if you might want your data later.'},{k:'ok',l:'Yes, delete my account and everything in it',t:'check'}],{},async v=>{if(!v.ok){toast('Tick the box to confirm');return}const{error}=await sb.rpc('delete_my_account');if(error){toast('Could not delete the account: '+error.message);return}S=blank();await sb.auth.signOut();toast('Your account and data were deleted')},null,'Delete forever'),
  'copy':async()=>{const j=JSON.stringify(S);try{await navigator.clipboard.writeText(j);toast('Backup copied. Paste it into a note or file to keep it safe.')}catch(e){form('Your backup',[{k:'j',l:'Select all and copy this text',t:'textarea'}],{j},()=>{},null,'Done')}},
  'import':()=>form('Restore a backup',[{k:'j',l:'Paste a backup you copied earlier',t:'textarea',h:'This replaces everything currently in the planner.'}],{},v=>{try{const o=JSON.parse(v.j);if(!o||typeof o!=='object'||!KEYS.some(k=>o[k]))throw 0;const n=blank();KEYS.forEach(k=>{if(o[k]&&typeof o[k]==='object')n[k]={...n[k],...o[k]}});S=n;KEYS.forEach(k=>queue(k));toast('Backup restored')}catch(e){toast('That does not look like a Get It Together backup')}},null,'Restore'),
@@ -1627,6 +1726,10 @@ function vReading(){const bk=S.reading.books,yr=String(new Date().getFullYear())
 Object.assign(A,{'add-art':()=>artForm({}),'edit-art':b=>{const a=find(S.art.items,b.dataset.id);a&&artForm(a)},'art-cyc':b=>{const a=find(S.art.items,b.dataset.id);if(!a)return;a.status=a.status==='Finished'?'Idea':ASTAT[ASTAT.indexOf(a.status)+1];queue('art');render()},
  'add-book':()=>bookForm({}),'edit-book':b=>{const x=find(S.reading.books,b.dataset.id);x&&bookForm(x)},'book-cyc':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;if(x.status==='To read')setBookStatus(x,'Reading');else{setBookStatus(x,'Finished');toast('Finished '+x.title+'! Tap the stars to rate it.')}queue('reading');render()},'book-page':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;form('Update progress',[{k:'page',l:'Page you are on',t:'number',half:1},{k:'pages',l:'Total pages',t:'number',half:1}],{page:x.page||'',pages:x.pages||''},v=>{x.page=Number(v.page)||0;x.pages=Number(v.pages)||x.pages;if(x.pages&&x.page>=x.pages){setBookStatus(x,'Finished');toast('Finished '+x.title+'! Tap the stars to rate it.')}queue('reading');render()},null,'Save')},'book-goal':()=>{const yr=new Date().getFullYear();form('Reading goal for '+yr,[{k:'goal',l:'Books to finish this year',t:'number',h:'Leave empty for no goal'}],{goal:S.reading.goal||''},v=>{const g=Math.max(0,Math.round(Number(v.goal)||0));if(g)S.reading.goal=g;else delete S.reading.goal;queue('reading');render()},null,'Save')},'rate-book':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;const n=Number(b.dataset.n);x.rating=Number(x.rating)===n?0:n;queue('reading');toast(x.rating?'Rated '+x.title+' '+x.rating+' star'+(x.rating>1?'s':''):'Rating cleared')}});
 const _vw=v=>v;
+$('#dlgB').addEventListener('click',async e=>{const b=e.target.closest('[data-nact]');if(!b)return;const box=$('#nstatbox');b.disabled=true;b.textContent='Working…';let k;
+ try{k=b.dataset.nact==='on'?await pushOn():b.dataset.nact==='off'?(await pushOff(),'off'):await pushTest()}catch(err){console.warn(err);k='noserver'}
+ if(box)box.innerHTML=nstatHtml(k);if(k==='on')toast('Notifications are on 🔔')});
+Object.assign(A,{notif:()=>notifDialog()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}});
 document.addEventListener('change',e=>{if(e.target.dataset.chg==='currency'){S.money.currency=e.target.value;queue('money')}});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
@@ -1912,6 +2015,7 @@ Object.assign(A,{
  'tog-hitem':b=>{const s=find(S.health.sections,b.dataset.s),it=s&&find(s.items,b.dataset.id);if(!it)return;if(isFit(s)){const t=today(),L=fLogs(s),i=L.map(l=>l.act===it.id&&l.date===t).lastIndexOf(true);if(i>=0)L.splice(i,1);else{L.push({id:uidg(),act:it.id,date:t,minutes:it.minutes,sets:it.sets,reps:it.reps,weight:it.weight,distance:it.distance});toast('Logged '+it.title)}queue('health');return}if(it.freq){it.doneOn=it.doneOn||{};const d=today(),n=mDpd(it),c=mCnt(it);if(c>=n)delete it.doneOn[d];else it.doneOn[d]=c+1;queue('health');return}if(it.repeat==='daily'){it.doneOn=it.doneOn||{};const d=today();if(it.doneOn[d])delete it.doneOn[d];else it.doneOn[d]=true}else it.done=!it.done;queue('health')}
 });
 
+if(location.hostname==='localhost')window.__gt={remSchedule,queue,evForm,get S(){return S}};
 init();
 }
 </script>
