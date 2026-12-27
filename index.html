@@ -40,6 +40,21 @@ body.tedit{cursor:text}.tehov{outline:2px dashed var(--ac,#2f8f6b);outline-offse
 .eas{margin:4px 2px 2px}.eas .acts{margin-top:6px;gap:6px;flex-wrap:wrap}
 .ecl .item .btn.sm{flex:none}
 
+
+/* people profiles */
+.pchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.pchips span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--fam,#d6336c) 10%,transparent);color:var(--mute)}
+.pview{display:grid;gap:12px}
+.phead{display:flex;align-items:center;gap:12px}.phead b{font-size:20px;display:block}.phead small{color:var(--mute);font-weight:600}
+.pav{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:22px;font-weight:900;color:#fff;background:linear-gradient(135deg,#f29ac0,#d6336c)}
+.pinfo{margin:0;font-size:14px;line-height:1.7}
+.palert{margin:0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#e5484d 12%,var(--bg));font-weight:700;font-size:14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.psec{padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.psec h3{margin:0 0 6px;font-size:14px;font-weight:850;display:flex;align-items:baseline;gap:6px}.psec h3 small{font-weight:600;color:var(--mute);font-size:12px}
+.psec ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:14px}
+.psec.like{background:color-mix(in srgb,#22a06b 8%,var(--bg))}.psec.dislike{background:color-mix(in srgb,#e5484d 7%,var(--bg))}
+.pgifts{list-style:none;padding:0!important}.pgifts li{display:flex;align-items:center;gap:8px}.pgifts .tick{width:24px;height:24px;flex:none}
+.pgifts .given{text-decoration:line-through;color:var(--mute)}
 /* health journal */
 .scale{display:flex;gap:6px;flex-wrap:wrap}
 .scale button{flex:1 1 0;min-width:58px;display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font:inherit;color:var(--ink)}
@@ -994,7 +1009,16 @@ function vCal(){
 let hideDone=false;
 const ORD={doing:0,todo:1,done:2},SLAB={todo:'To do',doing:'In progress',done:'Done'};
 let pGrp='All';
-function personRow(m,t){const nb=m.birthday?bdays(m,t,addDays(t,366))[0]:null;return `<li class="item" data-drag="member:${esc(m.id)}" style="--c:var(--fam)"><span class="dot"></span><button class="it-main" data-act="edit-bday" data-id="${esc(m.id)}"><span class="it-t">${esc(m.name)}${m.relation?' <span class="mute" style="font-weight:400">· '+esc(m.relation)+'</span>':''}</span><span class="it-s">${nb?'Birthday '+esc(fmtD(nb))+(ageAt(m,nb)?', '+esc(ageAt(m,nb)):'')+' · in '+diff(t,nb)+' days':'No birthday saved'}${m.phone?' · '+esc(m.phone):''}</span></button></li>`}
+function personRow(m,t){const nb=m.birthday?bdays(m,t,addDays(t,366))[0]:null;return `<li class="item" data-drag="member:${esc(m.id)}" style="--c:var(--fam)"><span class="dot"></span><button class="it-main" data-act="edit-bday" data-id="${esc(m.id)}"><span class="it-t">${esc(m.name)}${m.relation?' <span class="mute" style="font-weight:400">· '+esc(m.relation)+'</span>':''}</span><span class="it-s">${nb?'Birthday '+esc(fmtD(nb))+(ageAt(m,nb)?', '+esc(ageAt(m,nb)):'')+' · in '+diff(t,nb)+' days':'No birthday saved'}${m.phone?' · '+esc(m.phone):''}</span>${pChips(m)}</button></li>`}
+const pL=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.text);
+function pChips(m){const g=pL(m.gifts).filter(x=>!x.done).length,c=[pL(m.likes).length?'❤️ '+pL(m.likes).length:'',pL(m.dislikes).length?'👎 '+pL(m.dislikes).length:'',g?'🎁 '+g:'',m.allergies?'⚠️ Allergy':''].filter(Boolean);return c.length?`<span class="pchips">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
+function personView(m){const t=today(),nb=m.birthday?bdays(m,t,addDays(t,366))[0]:null;
+ const sec=(ic,ttl,arr,cls='')=>{const L=pL(arr);return L.length?`<section class="psec ${cls}"><h3>${ic} ${esc(ttl)}</h3><ul>${L.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ul></section>`:''};
+ const gifts=pL(m.gifts),gs=gifts.length?`<section class="psec"><h3>🎁 Gift ideas <small>${gifts.filter(x=>!x.done).length} to give</small></h3><ul class="pgifts">${gifts.map(x=>`<li style="--c:var(--fam)"><button type="button" class="tick ${x.done?'on':''}" data-gift="${esc(x.id)}" data-m="${esc(m.id)}" aria-label="${x.done?'Mark not given':'Mark as given'}: ${esc(x.text)}">${x.done?'✓':''}</button><span class="${x.done?'given':''}">${esc(x.text)}</span></li>`).join('')}</ul></section>`:'';
+ const sz=[['Top',m.szTop],['Bottoms',m.szBottom],['Shoe',m.szShoe],['Other',m.szOther]].filter(x=>x[1]);
+ const info=[nb?'🎂 '+fmtD(nb)+(ageAt(m,nb)?' · '+ageAt(m,nb):'')+' · in '+diff(t,nb)+' days':'',m.phone?'📞 '+m.phone:'',m.email?'✉️ '+m.email:'',m.address?'🏠 '+m.address:''].filter(Boolean);
+ const body=`<div class="pview"><div class="phead"><span class="pav" aria-hidden="true">${esc((m.name||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(m.name)}</b><small>${esc([m.relation,gOf(m),m.sub].filter(Boolean).join(' · '))}</small></div></div>${info.length?`<p class="pinfo">${info.map(esc).join('<br>')}</p>`:''}${m.allergies?`<p class="palert">⚠️ ${esc(m.allergies)}</p>`:''}<div class="pgrid">${sec('❤️','Likes',m.likes,'like')}${sec('👎','Dislikes',m.dislikes,'dislike')}${sec('⭐','Favorites',m.favs)}${sec('🧠','Behaviors and personality',m.behav)}${gs}${sz.length?`<section class="psec"><h3>👕 Sizes</h3><ul>${sz.map(([k,v])=>`<li><b>${k}:</b> ${esc(v)}</li>`).join('')}</ul></section>`:''}${sec('📌','Other things to remember',m.remember)}</div>${m.notes?`<section class="psec"><h3>📝 Notes</h3><p style="white-space:pre-wrap;margin:0">${esc(m.notes)}</p></section>`:''}${![m.likes,m.dislikes,m.favs,m.behav,m.gifts,m.remember].some(a=>pL(a).length)&&!sz.length&&!m.notes&&!m.allergies?'<p class="sm mute">Tap <b>Edit</b> to add their likes, dislikes, favorites, behaviors, gift ideas, sizes and more.</p>':''}</div>`;
+ form('Profile',[{k:'_v',t:'html',html:body}],{},()=>setTimeout(()=>memForm(m),30),null,'✎ Edit')}
 const gOf=m=>GROUPS.includes(m.group)?m.group:GROUPS[0];
 function vPeople(){
   const t=today(),ms=S.family.members;if(pGrp!=='All'&&!GROUPS.includes(pGrp))pGrp='All';
@@ -1690,8 +1714,17 @@ function billForm(b){form(b.id?'Edit bill':'New bill',[{k:'name',l:'Bill',req:1}
 function incForm(b){form(b.id?'Edit income':'New income',[{k:'name',l:'Income source',req:1,h:'e.g. Paycheck, a side job'},{k:'amount',l:'Amount',t:'number',req:1,half:1},{k:'category',l:'Type',t:'select',o:[...INCCATS,...(b.category&&!INCCATS.includes(b.category)?[b.category]:[])],half:1},{k:'freq',l:'Frequency',t:'select',o:FREQ,half:1},{k:'date',l:'Pay date',t:'date',req:1,half:1,h:'Repeating income continues from this date'},{k:'notes',l:'Notes',t:'textarea'}],{category:INCCATS[0],freq:'monthly',date:today(),...b,freq:fKey(b.freq||'monthly')},
   v=>{upsert(S.money.income,{received:{},...b,...v,id:b.id||uidg()});queue('money')},b.id&&(()=>{drop(S.money.income,b.id);queue('money')}))}
 function memForm(m){const g0=GROUPS.includes(m.group)?m.group:GROUPS[0];m={...m,group:g0};setTimeout(()=>{const s=$('#f1'),dl=$('#f2l');if(s&&dl)s.onchange=()=>{dl.innerHTML=(SUBS[s.value]||[]).map(o=>`<option value="${esc(o)}">`).join('')}});
-  form(m.id?'Edit person':'Add a person',[{k:'name',l:'Name',req:1},{k:'group',l:'Category',t:'select',fixed:1,o:GROUPS,half:1},{k:'sub',l:'Subcategory',list:SUBS[g0]||[],half:1,h:'Pick one or type your own'},{k:'relation',l:'Relationship',h:'e.g. sister, college roommate, producer'},{k:'birthday',l:'Birthday',t:'date',half:1},{k:'phone',l:'Phone',t:'tel'},{k:'notes',l:'Notes',t:'textarea',h:'Sizes, gift ideas, school, anything handy'}],m,
-  v=>{upsert(S.family.members,{...m,...v,id:m.id||uidg()});queue('family')},m.id&&(()=>{drop(S.family.members,m.id);(S.chores.items||[]).forEach(c=>{if(c.who===m.id)c.who=''});queue('family');queue('chores')}))}
+  form(m.id?'Edit person':'Add a person',[{k:'name',l:'Name',req:1},{k:'group',l:'Category',t:'select',fixed:1,o:GROUPS,half:1},{k:'sub',l:'Subcategory',list:SUBS[g0]||[],half:1,h:'Pick one or type your own'},{k:'relation',l:'Relationship',h:'e.g. sister, college roommate, producer'},{k:'birthday',l:'Birthday',t:'date',half:1},{k:'phone',l:'Phone',t:'tel',half:1},{k:'email',l:'Email',half:1},{k:'address',l:'Address',half:1},
+  {k:'hp1',l:'❤️ Likes',t:'h',h:'Things they love. Press Enter to add the next one.'},{k:'likes',l:'',t:'steps',ph:'e.g. Iced coffee, hiking, sunflowers',add:'+ Add a like'},
+  {k:'hp2',l:'👎 Dislikes',t:'h'},{k:'dislikes',l:'',t:'steps',ph:'e.g. Spicy food, crowds, being late',add:'+ Add a dislike'},
+  {k:'hp3',l:'⭐ Favorites',t:'h',h:'Food, colour, store, music, flowers, sports team…'},{k:'favs',l:'',t:'steps',ph:'e.g. Favourite colour: green',add:'+ Add a favorite'},
+  {k:'hp4',l:'🧠 Behaviors and personality',t:'h',h:'How they tend to act, what helps, what sets them off.'},{k:'behav',l:'',t:'steps',ph:'e.g. Needs quiet time after school',add:'+ Add a behavior'},
+  {k:'hp5',l:'🎁 Gift ideas',t:'h',h:'Tick one off on their profile once you’ve given it.'},{k:'gifts',l:'',t:'steps',ph:'e.g. Cozy socks, cookbook, concert tickets',add:'+ Add a gift idea'},
+  {k:'hp6',l:'👕 Sizes',t:'h'},{k:'szTop',l:'Shirt or top',half:1},{k:'szBottom',l:'Pants or bottoms',half:1},{k:'szShoe',l:'Shoe',half:1},{k:'szOther',l:'Other (ring, dress, hat…)',half:1},
+  {k:'hp7',l:'⚠️ Allergies and dietary needs',t:'h'},{k:'allergies',l:'',t:'textarea',h:'e.g. Peanut allergy, vegetarian, no dairy'},
+  {k:'hp8',l:'📌 Other things to remember',t:'h'},{k:'remember',l:'',t:'steps',ph:'e.g. Anniversary June 12, kids’ names, coffee order',add:'+ Add something'},
+  {k:'notes',l:'Notes',t:'textarea'}],m,
+  v=>{const o={...m,id:m.id||uidg()};for(const[k,x]of Object.entries(v))if(!/^hp\d$/.test(k))o[k]=x;upsert(S.family.members,o);queue('family')},m.id&&(()=>{drop(S.family.members,m.id);(S.chores.items||[]).forEach(c=>{if(c.who===m.id)c.who=''});queue('family');queue('chores')}))}
 
 function catForm(g){const isNew=!g;form(isNew?'New category':'Edit category',[{k:'name',l:'Category name',req:1,h:'e.g. Neighbours, Church, Clients'},{k:'subs',l:'Subcategories',t:'textarea',h:'One per line. You can still type your own when adding a person.'}],{name:g||'',subs:(SUBS[g]||[]).join('\n')},
   v=>{const name=v.name.trim(),subs=[...new Set(v.subs.split('\n').map(s=>s.trim()).filter(Boolean))];if(!name)return;if(GROUPS.some(x=>x!==g&&x.toLowerCase()===name.toLowerCase())){toast('You already have a category with that name');return}
@@ -1741,7 +1774,7 @@ const A={
  'trip-save':b=>{const t=find(S.money.trips,b.dataset.id);t&&form('Add to savings for '+t.name,[{k:'amt',l:'Amount to add',t:'number',req:1,h:'Use a negative number to take money out'}],{},v=>{t.saved=Math.max(0,(Number(t.saved)||0)+(Number(v.amt)||0));queue('money')},null,'Add')},
  'add-bill':()=>billForm({}),'edit-bill':b=>{const x=find(S.money.bills,b.dataset.id);x&&billForm(x)},
  'tog-bill':b=>{const x=find(S.money.bills,b.dataset.id);if(x){x.paid={...(x.paid||{})};const d=b.dataset.d;x.paid[d]?delete x.paid[d]:x.paid[d]=true;queue('money')}},
- 'add-member':b=>memForm({group:b.dataset.g||GROUPS[0]}),'add-pcat':()=>catForm(''),'edit-pcat':b=>catForm(b.dataset.g),'edit-bday':b=>{const m=find(S.family.members,b.dataset.id);m&&memForm(m)},
+ 'add-member':b=>memForm({group:b.dataset.g||GROUPS[0]}),'add-pcat':()=>catForm(''),'edit-pcat':b=>catForm(b.dataset.g),'edit-bday':b=>{const m=find(S.family.members,b.dataset.id);m&&personView(m)},
  'cal-day':b=>{calSel=b.dataset.d;if(calSel.slice(0,7)!==calM)calM=calSel.slice(0,7);render()},
  'cal-prev':()=>{const d=pd(calM+'-01');d.setMonth(d.getMonth()-1);calM=ymd(d).slice(0,7);render()},
  'cal-next':()=>{const d=pd(calM+'-01');d.setMonth(d.getMonth()+1);calM=ymd(d).slice(0,7);render()},
@@ -1845,7 +1878,8 @@ function vReading(){const bk=S.reading.books,yr=String(new Date().getFullYear())
 Object.assign(A,{'add-art':()=>artForm({}),'edit-art':b=>{const a=find(S.art.items,b.dataset.id);a&&artForm(a)},'art-cyc':b=>{const a=find(S.art.items,b.dataset.id);if(!a)return;a.status=a.status==='Finished'?'Idea':ASTAT[ASTAT.indexOf(a.status)+1];queue('art');render()},
  'add-book':()=>bookForm({}),'edit-book':b=>{const x=find(S.reading.books,b.dataset.id);x&&bookForm(x)},'book-cyc':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;if(x.status==='To read')setBookStatus(x,'Reading');else{setBookStatus(x,'Finished');toast('Finished '+x.title+'! Tap the stars to rate it.')}queue('reading');render()},'book-page':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;form('Update progress',[{k:'page',l:'Page you are on',t:'number',half:1},{k:'pages',l:'Total pages',t:'number',half:1}],{page:x.page||'',pages:x.pages||''},v=>{x.page=Number(v.page)||0;x.pages=Number(v.pages)||x.pages;if(x.pages&&x.page>=x.pages){setBookStatus(x,'Finished');toast('Finished '+x.title+'! Tap the stars to rate it.')}queue('reading');render()},null,'Save')},'book-goal':()=>{const yr=new Date().getFullYear();form('Reading goal for '+yr,[{k:'goal',l:'Books to finish this year',t:'number',h:'Leave empty for no goal'}],{goal:S.reading.goal||''},v=>{const g=Math.max(0,Math.round(Number(v.goal)||0));if(g)S.reading.goal=g;else delete S.reading.goal;queue('reading');render()},null,'Save')},'rate-book':b=>{const x=find(S.reading.books,b.dataset.id);if(!x)return;const n=Number(b.dataset.n);x.rating=Number(x.rating)===n?0:n;queue('reading');toast(x.rating?'Rated '+x.title+' '+x.rating+' star'+(x.rating>1?'s':''):'Rating cleared')}});
 const _vw=v=>v;
-$('#dlgB').addEventListener('click',e=>{const sv=e.target.closest('[data-sv]');if(sv){const g=sv.closest('[data-scalesel]'),inp=$('#'+g.dataset.scalesel),n=Number(sv.dataset.sv)===Number(inp.value)?0:Number(sv.dataset.sv);inp.value=n||'';g.querySelectorAll('[data-sv]').forEach(x=>{const on=Number(x.dataset.sv)===n;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});return}
+$('#dlgB').addEventListener('click',e=>{const gf=e.target.closest('[data-gift]');if(gf){const m=find(S.family.members,gf.dataset.m),x=m&&pL(m.gifts).find(z=>z.id===gf.dataset.gift);if(x){x.done=!x.done;queue('family');gf.classList.toggle('on',x.done);gf.textContent=x.done?'✓':'';gf.nextElementSibling.classList.toggle('given',x.done);const h=gf.closest('.psec').querySelector('h3 small');if(h)h.textContent=pL(m.gifts).filter(z=>!z.done).length+' to give';if(x.done)toast('Marked as given 🎁')}return}
+ const sv=e.target.closest('[data-sv]');if(sv){const g=sv.closest('[data-scalesel]'),inp=$('#'+g.dataset.scalesel),n=Number(sv.dataset.sv)===Number(inp.value)?0:Number(sv.dataset.sv);inp.value=n||'';g.querySelectorAll('[data-sv]').forEach(x=>{const on=Number(x.dataset.sv)===n;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});return}
  const c=e.target.closest('[data-tn]');if(c){const box=c.closest('.tagsel'),L=JSON.parse(box.dataset.lv),k=(Number(c.dataset.k)+1)%(L.length+1);c.outerHTML=tagChip(c.dataset.tn,k,L.length>1?L:null);return}
  const ad=e.target.closest('[data-tagadd]');if(ad){tagAdd(ad.dataset.tagadd)}});
 function tagAdd(id){const inp=$('[data-tagin="'+id+'"]'),box=$('#'+id),n=inp.value.trim();if(!n)return;const L=JSON.parse(box.dataset.lv),ex=[...box.querySelectorAll('[data-tn]')].find(x=>x.dataset.tn.toLowerCase()===n.toLowerCase());if(ex){if(ex.dataset.k==='0')ex.outerHTML=tagChip(ex.dataset.tn,1,L.length>1?L:null)}else box.insertAdjacentHTML('beforeend',tagChip(n,1,L.length>1?L:null));inp.value='';inp.focus()}
