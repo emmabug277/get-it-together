@@ -44,22 +44,53 @@ body.tedit{cursor:text}.tehov{outline:2px dashed var(--ac,#2f8f6b);outline-offse
 
 /* resume */
 @media (min-width:900px){.hubgrid>.rescard{grid-column:span 2}}
-.rtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.rdoc{--rc:#5b3fd1;background:#fff;color:#222;border-radius:6px;padding:34px 38px;box-shadow:0 1px 3px rgb(0 0 0/.12),0 14px 34px -18px rgb(0 0 0/.35);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4}
-.rdoc.serif{font-family:"Times New Roman",Times,serif;font-size:14px}.rdoc.serif .rhead{text-align:center;justify-items:center}.rdoc.serif .rname{color:#222}
+.rstyle{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}
+.rseg{display:inline-flex;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.rseg button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:9px;color:var(--mute);cursor:pointer}
+.rseg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.rsw{display:flex;gap:6px}.rsw button{width:22px;height:22px;border-radius:50%;border:2px solid var(--paper);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.rsw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--c)}
+.rtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.rpaper{background:color-mix(in srgb,var(--ink) 5%,var(--bg));border-radius:16px;padding:18px}
+.rdoc{--rc:#1e3a8a;--rt:#e3e8f4;background:#fff;color:#33363d;border-radius:4px;box-shadow:0 1px 2px rgb(0 0 0/.08),0 18px 40px -22px rgb(0 0 0/.4);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;overflow:hidden;max-width:820px;margin:0 auto}
+.rdoc .rhead{display:grid;gap:3px;padding:30px 40px 14px;margin:0;width:auto;border-radius:0}
+.rbody{padding:0 40px 34px}
 .redit{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;padding:4px 6px;margin:0 -6px;border-radius:6px;font:inherit;color:inherit;cursor:pointer;box-sizing:content-box}
-.redit:hover,.redit:focus-visible{background:color-mix(in srgb,var(--rc) 7%,transparent);outline:1px dashed color-mix(in srgb,var(--rc) 45%,transparent)}
-.rname{font-size:26px;font-weight:800;color:var(--rc);line-height:1.15}.rheadl{font-style:italic;color:#5f5f66;font-size:14px}.rcontact{color:#5f5f66;font-size:12px}
-.rdoc section{margin-top:14px}
-.rdoc h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;padding-bottom:3px;border-bottom:1.2px solid var(--rc);color:var(--rc);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:800}
-.radd{border:0;background:color-mix(in srgb,var(--rc) 12%,transparent);color:var(--rc);width:22px;height:22px;border-radius:50%;font-weight:900;cursor:pointer;line-height:1}
-.rdoc p{margin:0}.rdoc ul{margin:3px 0 0;padding-left:18px;list-style:disc}.rdoc .redit,.rdoc .redit *{font-weight:400}.rdoc .redit b,.rdoc .rl b{font-weight:700}.rdoc .rname{font-weight:800}.rdoc .rph{color:#9a9aa2;font-style:italic}
-.rdoc ul.rlist,.rlist{list-style:none;padding:0!important;margin:0!important;display:grid;gap:6px}
-.rl{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.rl b{font-size:13.5px}.rl span{color:#5f5f66;font-size:12px;white-space:nowrap}
-.rent i{color:#5f5f66}
-.rempty2{border:1.5px dashed #d6d6de;background:none;border-radius:8px;padding:10px;width:100%;color:#7a7a84;font:inherit;cursor:pointer}
+.redit:hover,.redit:focus-visible{background:color-mix(in srgb,var(--rc) 6%,transparent);outline:1px dashed color-mix(in srgb,var(--rc) 40%,transparent)}
+.rdoc .redit,.rdoc .redit *{font-weight:400}
+.rname{font-size:30px;font-weight:800!important;color:#1a1c21;letter-spacing:-.02em;line-height:1.1}
+.rheadl{font-size:15px;color:var(--rc)}
+.rcontact{display:flex;flex-wrap:wrap;gap:2px 0;font-size:12px;color:#6b6f76;margin-top:4px}
+.rcontact span:not(:last-child)::after{content:'•';margin:0 9px;opacity:.6}
+.rdoc section{margin-top:18px}
+.rdoc h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--rc);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}
+.rdoc h3 i{flex:1;height:1px;background:#d0d3d9}
+.radd{border:0;background:var(--rt);color:var(--rc);width:22px;height:22px;border-radius:50%;font-weight:900;cursor:pointer;line-height:1;flex:none}
+.rdoc p{margin:0}.rsum{font-size:13.5px;line-height:1.6}
+.rbul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:2px}
+.rbul li{position:relative;padding-left:16px}.rbul li::before{content:'';position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--rc)}
+.rdoc .rph{color:#9a9da4;font-style:italic}
+.rdoc ul.rlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.rl{display:flex;justify-content:space-between;gap:14px;align-items:baseline}.rl b{font-size:14px;font-weight:700!important;color:#1a1c21}.rl span{color:#6b6f76;font-size:12px;white-space:nowrap}
+.rl2 em{font-style:normal;color:var(--rc);font-size:13px}.rl2 span{font-style:italic}
+.rchips{display:flex;flex-wrap:wrap;gap:6px}.rchips span{background:var(--rt);color:#1a1c21;font-size:12px;padding:3px 10px;border-radius:99px}
+.rempty2{border:1.5px dashed #d0d3d9;background:none;border-radius:8px;padding:10px;width:100%;color:#7a7d84;font:inherit;cursor:pointer}
 .ghost-drag.rent{background:#fff;border-radius:8px;padding:6px 10px;color:#222}
-@media (max-width:600px){.rdoc{padding:20px 16px;font-size:12px}.rname{font-size:21px}.rl{flex-wrap:wrap;gap:0 8px}}
+/* executive */
+.t-executive .rhead{background:var(--rc);color:#fff;padding:32px 40px 26px}
+.t-executive .rname{color:#fff}.t-executive .rheadl{color:color-mix(in srgb,#fff 82%,var(--rc))}.t-executive .rcontact{color:#fff;opacity:.92}
+.t-executive .rhead:hover{background:color-mix(in srgb,var(--rc) 88%,#fff);outline-color:#fff}
+.t-executive .rbody{padding-top:8px}
+.t-executive h3{color:#1a1c21;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px}.t-executive h3 i{grid-column:1;grid-row:2;width:26px;height:2.5px;background:var(--rc)}
+/* classic */
+.t-classic{font-family:"Times New Roman",Times,Georgia,serif;font-size:14px}
+.t-classic .rhead{text-align:center;justify-items:center;padding-bottom:12px;border-bottom:1.5px solid #1a1c21;margin:0 40px;padding-left:0;padding-right:0}
+.t-classic .rheadl{color:#6b6f76;font-style:italic}.t-classic .rcontact{justify-content:center}.t-classic .rcontact span:not(:last-child)::after{content:'|'}
+.t-classic h3{letter-spacing:.12em}.t-classic h3 i{display:none}.t-classic h3{border-bottom:1px solid #d0d3d9;padding-bottom:3px}
+.t-classic .rl2 em{color:#33363d;font-style:italic}.t-classic .rbul li::before{background:#33363d;width:4px;height:4px}
+.t-classic .rchips{display:block}.t-classic .rchips span{background:none;padding:0;font-size:13.5px}.t-classic .rchips span+span::before{content:'•';margin:0 8px}
+.t-classic .rbody{padding-top:4px}
+@media (max-width:600px){.rpaper{padding:8px;margin:0 -6px}.rdoc .rhead{padding:22px 18px 10px}.rbody{padding:0 18px 22px}.t-classic .rhead{margin:0 18px}.rdoc{font-size:12px}.rname{font-size:23px}.rl{flex-wrap:wrap;gap:0 8px}}
 /* people profiles */
 .pchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.pchips span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--fam,#d6336c) 10%,transparent);color:var(--mute)}
 .pview{display:grid;gap:12px}
@@ -669,38 +700,46 @@ function authScreen(v){closeAuth();document.body.classList.add('authing');const 
 
 /* ---------- resume builder + PDF / Word export ---------- */
 const isResume=s=>s.kind==='resume';
-const RCOL=[['#5b3fd1','Purple'],['#1f3a8a','Navy'],['#0f766e','Teal'],['#166534','Green'],['#9f1239','Burgundy'],['#222222','Black']];
 function rR(s){const r=s.r||(s.r={});r.b=r.b||{};r.exp=Array.isArray(r.exp)?r.exp:[];r.edu=Array.isArray(r.edu)?r.edu:[];r.skills=Array.isArray(r.skills)?r.skills:[];r.certs=Array.isArray(r.certs)?r.certs:[];r.secs=Array.isArray(r.secs)?r.secs:[];r.style=r.style||{};return r}
 const rTx=a=>(Array.isArray(a)?a:[]).map(x=>x&&x.text).filter(Boolean);
 const rMon=v=>{if(!v)return'';const m=/^(\d{4})-(\d{2})/.exec(v);return m?new Date(+m[1],+m[2]-1,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}):String(v)};
 const rRange=(a,b,cur,edu)=>{const A=rMon(a),B=cur?(edu&&b?'Expected '+rMon(b):'Present'):rMon(b);return A&&B?A+' – '+B:A||B};
+const RCOL=[['#1e3a8a','Navy'],['#334155','Slate'],['#0f766e','Teal'],['#047857','Emerald'],['#5b3fd1','Plum'],['#9f1239','Burgundy'],['#1f2937','Charcoal']];
+const RTPL=[['modern','Modern'],['executive','Executive'],['classic','Classic']];
+const rTpl=r=>{const f=r.style.tpl||r.style.font;return f==='classic'?'classic':f==='executive'?'executive':'modern'};
+const rCol=r=>r.style.color||RCOL[0][0];
+const tint=(h,t)=>{const n=parseInt((h||'#1e3a8a').slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*t));return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')};
 function resModel(s){const r=rR(s),b=r.b,M=[];
- M.push({t:'name',text:b.name||'Your Name'});if(b.headline)M.push({t:'headline',text:b.headline});
- const ct=[b.location,b.phone,b.email,b.website,b.linkedin].filter(Boolean);if(ct.length)M.push({t:'contact',text:ct.join('  |  ')});
- if(b.summary){M.push({t:'h',text:'Summary'});M.push({t:'para',text:b.summary})}
- if(r.exp.length){M.push({t:'h',text:'Experience'});r.exp.forEach(e=>{M.push({t:'entry',left:e.role||'',right:rRange(e.start,e.end,e.current),sub:[e.org,e.location].filter(Boolean).join(', ')});rTx(e.bullets).forEach(x=>M.push({t:'bullet',text:x}));M.push({t:'gap'})})}
- if(r.edu.length){M.push({t:'h',text:'Education'});r.edu.forEach(e=>{M.push({t:'entry',left:e.school||'',right:rRange(e.start,e.end,e.current,1),sub:[[e.degree,e.field].filter(Boolean).join(' in '),e.location,e.gpa?'GPA '+e.gpa:''].filter(Boolean).join(', ')});rTx(e.details).forEach(x=>M.push({t:'bullet',text:x}));M.push({t:'gap'})})}
- if(rTx(r.skills).length){M.push({t:'h',text:'Skills'});M.push({t:'para',text:rTx(r.skills).join('  •  ')})}
+ M.push({t:'name',text:b.name||'Your Name'});M.push({t:'headline',text:b.headline||''});
+ M.push({t:'contact',items:[b.location,b.phone,b.email,b.website,b.linkedin].filter(Boolean)});
+ if(b.summary){M.push({t:'h',text:'Profile'});M.push({t:'para',text:b.summary})}
+ if(r.exp.length){M.push({t:'h',text:'Experience'});r.exp.forEach(e=>{M.push({t:'entry',title:e.role||'',date:rRange(e.start,e.end,e.current),sub:e.org||'',meta:e.location||''});rTx(e.bullets).forEach(x=>M.push({t:'bullet',text:x}));M.push({t:'gap'})})}
+ if(r.edu.length){M.push({t:'h',text:'Education'});r.edu.forEach(e=>{M.push({t:'entry',title:e.school||'',date:rRange(e.start,e.end,e.current,1),sub:[e.degree,e.field].filter(Boolean).join(' in '),meta:[e.location,e.gpa?'GPA '+e.gpa:''].filter(Boolean).join(' · ')});rTx(e.details).forEach(x=>M.push({t:'bullet',text:x}));M.push({t:'gap'})})}
+ if(rTx(r.skills).length){M.push({t:'h',text:'Skills'});M.push({t:'chips',items:rTx(r.skills)})}
  if(rTx(r.certs).length){M.push({t:'h',text:'Certifications'});rTx(r.certs).forEach(x=>M.push({t:'bullet',text:x}))}
  r.secs.forEach(x=>{const L=rTx(x.items);if(!x.title&&!L.length)return;M.push({t:'h',text:x.title||'More'});L.forEach(y=>M.push({t:'bullet',text:y}))});
  while(M.length&&M[M.length-1].t==='gap')M.pop();return M}
-function resCard(s){const r=rR(s),b=r.b,st=r.style,col=st.color||RCOL[0][0],S_=esc(s.id),empty=!b.name&&!r.exp.length&&!r.edu.length;
- const bl=(a)=>{const L=rTx(a);return L.length?`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''};
- const hd=(t,act,lbl)=>`<h3><span>${esc(t)}</span>${act?`<button class="radd" data-act="${act}" data-s="${S_}" aria-label="${esc(lbl)}" title="${esc(lbl)}">+</button>`:''}</h3>`;
- const ent=(kind,e,l,sub,body)=>`<li class="rent" data-drag="${kind}:${esc(e.id)}"><button class="redit" data-act="res-${kind==='rexp'?'exp':'edu'}" data-s="${S_}" data-id="${esc(e.id)}"><div class="rl"><b>${esc(l)}</b><span>${esc(rRange(e.start,e.end,e.current,kind==='redu'))}</span></div>${sub?`<i>${esc(sub)}</i>`:''}${body}</button></li>`;
- const doc=`<div class="rdoc ${st.font==='classic'?'serif':''}" style="--rc:${esc(col)}">
-  <button class="redit rhead" data-act="res-basic" data-s="${S_}"><b class="rname">${esc(b.name||'Your Name')}</b>${b.headline?`<span class="rheadl">${esc(b.headline)}</span>`:''}<span class="rcontact">${esc([b.location,b.phone,b.email,b.website,b.linkedin].filter(Boolean).join('  |  ')||'Tap to add your contact details')}</span></button>
-  ${b.summary?`<section>${hd('Summary')}<button class="redit" data-act="res-basic" data-s="${S_}"><p>${esc(b.summary)}</p></button></section>`:''}
-  <section>${hd('Experience','res-exp','Add experience')}${r.exp.length?`<ul class="rlist" data-dz="rexp" data-zp="${esc(JSON.stringify(s.id))}" data-list>${r.exp.map(e=>ent('rexp',e,e.role||'Role',[e.org,e.location].filter(Boolean).join(', '),bl(e.bullets))).join('')}</ul>`:`<button class="rempty2" data-act="res-exp" data-s="${S_}">+ Add a job or role</button>`}</section>
-  <section>${hd('Education','res-edu','Add education')}${r.edu.length?`<ul class="rlist" data-dz="redu" data-zp="${esc(JSON.stringify(s.id))}" data-list>${r.edu.map(e=>ent('redu',e,e.school||'School',[[e.degree,e.field].filter(Boolean).join(' in '),e.location,e.gpa?'GPA '+e.gpa:''].filter(Boolean).join(', '),bl(e.details))).join('')}</ul>`:`<button class="rempty2" data-act="res-edu" data-s="${S_}">+ Add a school or program</button>`}</section>
-  <section>${hd('Skills and certifications')}<button class="redit" data-act="res-skills" data-s="${S_}">${rTx(r.skills).length?`<p>${esc(rTx(r.skills).join('  •  '))}</p>`:'<p class="rph">Tap to add skills</p>'}${rTx(r.certs).length?bl(r.certs):''}</button></section>
+function resCard(s){const r=rR(s),b=r.b,tp=rTpl(r),col=rCol(r),S_=esc(s.id),empty=!b.name&&!r.exp.length&&!r.edu.length;
+ const bl=a=>{const L=rTx(a);return L.length?`<ul class="rbul">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''};
+ const hd=(t,act,lbl)=>`<h3><span>${esc(t)}</span><i></i>${act?`<button class="radd" data-act="${act}" data-s="${S_}" aria-label="${esc(lbl)}" title="${esc(lbl)}">+</button>`:''}</h3>`;
+ const ent=(kind,e,title,date,sub,meta,body)=>`<li class="rent" data-drag="${kind}:${esc(e.id)}"><button class="redit" data-act="res-${kind==='rexp'?'exp':'edu'}" data-s="${S_}" data-id="${esc(e.id)}"><div class="rl"><b>${esc(title)}</b><span>${esc(date)}</span></div>${sub||meta?`<div class="rl rl2"><em>${esc(sub)}</em><span>${esc(meta)}</span></div>`:''}${body}</button></li>`;
+ const ct=[b.location,b.phone,b.email,b.website,b.linkedin].filter(Boolean);
+ const doc=`<div class="rdoc t-${tp}" style="--rc:${esc(col)};--rt:${esc(tint(col,.88))}">
+  <button class="redit rhead" data-act="res-basic" data-s="${S_}"><b class="rname">${esc(b.name||'Your Name')}</b>${b.headline?`<span class="rheadl">${esc(b.headline)}</span>`:''}<span class="rcontact">${ct.length?ct.map(x=>`<span>${esc(x)}</span>`).join(''):'<span>Tap to add your contact details</span>'}</span></button>
+  <div class="rbody">
+  ${b.summary?`<section>${hd('Profile')}<button class="redit" data-act="res-basic" data-s="${S_}"><p class="rsum">${esc(b.summary)}</p></button></section>`:''}
+  <section>${hd('Experience','res-exp','Add experience')}${r.exp.length?`<ul class="rlist" data-dz="rexp" data-zp="${esc(JSON.stringify(s.id))}" data-list>${r.exp.map(e=>ent('rexp',e,e.role||'Role',rRange(e.start,e.end,e.current),e.org||'',e.location||'',bl(e.bullets))).join('')}</ul>`:`<button class="rempty2" data-act="res-exp" data-s="${S_}">+ Add a job or role</button>`}</section>
+  <section>${hd('Education','res-edu','Add education')}${r.edu.length?`<ul class="rlist" data-dz="redu" data-zp="${esc(JSON.stringify(s.id))}" data-list>${r.edu.map(e=>ent('redu',e,e.school||'School',rRange(e.start,e.end,e.current,1),[e.degree,e.field].filter(Boolean).join(' in '),[e.location,e.gpa?'GPA '+e.gpa:''].filter(Boolean).join(' · '),bl(e.details))).join('')}</ul>`:`<button class="rempty2" data-act="res-edu" data-s="${S_}">+ Add a school or program</button>`}</section>
+  <section>${hd('Skills')}<button class="redit" data-act="res-skills" data-s="${S_}">${rTx(r.skills).length?`<div class="rchips">${rTx(r.skills).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'<p class="rph">Tap to add skills</p>'}</button></section>
+  ${rTx(r.certs).length?`<section>${hd('Certifications')}<button class="redit" data-act="res-skills" data-s="${S_}">${bl(r.certs)}</button></section>`:''}
   ${r.secs.map(x=>`<section>${hd(x.title||'Section')}<button class="redit" data-act="res-sec" data-s="${S_}" data-id="${esc(x.id)}">${bl(x.items)||'<p class="rph">Tap to add items</p>'}</button></section>`).join('')}
- </div>`;
- return `<section class="card rescard"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)}</h2><div class="acts" style="flex:none;gap:6px"><button class="btn sm" data-act="res-pdf" data-s="${S_}">⬇ PDF</button><button class="btn ghost sm" data-act="res-docx" data-s="${S_}">⬇ Word</button><button class="btn ghost sm" data-act="edit-wsec" data-s="${S_}" aria-label="Resume style, rename or delete" title="Style, rename or delete">✎</button></div></header>
+ </div></div>`;
+ return `<section class="card rescard"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)}</h2><div class="acts" style="flex:none;gap:6px"><button class="btn sm" data-act="res-pdf" data-s="${S_}">⬇ PDF</button><button class="btn ghost sm" data-act="res-docx" data-s="${S_}">⬇ Word</button><button class="btn ghost sm" data-act="edit-wsec" data-s="${S_}" aria-label="Rename or delete" title="Rename or delete">✎</button></div></header>
+ <div class="rstyle"><div class="rseg" role="group" aria-label="Template">${RTPL.map(([v,l])=>`<button data-act="res-tpl" data-s="${S_}" data-v="${v}" aria-pressed="${tp===v}">${l}</button>`).join('')}</div><div class="rsw" role="group" aria-label="Accent colour">${RCOL.map(([c,l])=>`<button data-act="res-col" data-s="${S_}" data-v="${c}" style="--c:${c}" aria-label="${l}" title="${l}" aria-pressed="${col===c}"></button>`).join('')}</div></div>
  <div class="rtools"><button class="btn ghost sm" data-act="res-import" data-s="${S_}" title="Copy your jobs and schools into this resume">⤓ Fill from my Jobs and Education</button><button class="btn ghost sm" data-act="res-sec" data-s="${S_}">+ Section</button><span class="sm mute">Tap any part to edit. Drag entries to reorder.</span></div>
- ${empty?`<p class="sm mute" style="margin:0 0 8px">Start by tapping the name to add your contact details, or fill it in from your Jobs and Education.</p>`:''}${doc}</section>`}
-function resSecForm(s){const r=rR(s);form('Resume settings',[{k:'name',l:'Name of this section',req:1},{k:'icon',l:'Icon',half:1},{k:'font',l:'Style',t:'select',o:[['modern','Modern (sans-serif)'],['classic','Classic (serif)']],half:1},{k:'color',l:'Accent colour',t:'select',o:RCOL,half:1}],{name:s.name,icon:s.icon,font:r.style.font||'modern',color:r.style.color||RCOL[0][0]},
- v=>{s.name=v.name;s.icon=v.icon;r.style={font:v.font,color:v.color};queue('work')},()=>{drop(S.work.sections,s.id);queue('work');toast('Deleted '+s.name)})}
+ ${empty?`<p class="sm mute" style="margin:0 0 8px">Start by tapping the name to add your contact details, or fill it in from your Jobs and Education.</p>`:''}<div class="rpaper">${doc}</div></section>`}
+function resSecForm(s){form('Resume settings',[{k:'name',l:'Name of this section',req:1},{k:'icon',l:'Icon',half:1}],{name:s.name,icon:s.icon},
+ v=>{s.name=v.name;s.icon=v.icon;queue('work')},()=>{drop(S.work.sections,s.id);queue('work');toast('Deleted '+s.name)})}
 function resBasic(s){const r=rR(s);form('Name and contact',[{k:'name',l:'Full name',req:1},{k:'headline',l:'Headline',h:'e.g. Customer service professional · Psychology student'},{k:'email',l:'Email',half:1},{k:'phone',l:'Phone',half:1},{k:'location',l:'City and state',half:1,h:'Not your full address'},{k:'website',l:'Website or portfolio',half:1},{k:'linkedin',l:'LinkedIn',h:'e.g. linkedin.com/in/yourname'},{k:'summary',l:'Summary',t:'textarea',h:'2–3 sentences on who you are and what you bring'}],{...(!r.b.email&&typeof sbUser!=='undefined'&&sbUser&&sbUser.email?{email:sbUser.email}:{}),...r.b},
  v=>{r.b=v;queue('work')},null,'Save')}
 function resExp(s,e){const r=rR(s);form(e.id?'Edit experience':'Add experience',[{k:'role',l:'Job title or role',req:1,half:1},{k:'org',l:'Company or organization',half:1},{k:'location',l:'Location',half:1,h:'e.g. Columbus, OH or Remote'},{k:'current',l:'I work here now',t:'check',half:1},{k:'start',l:'Start',half:1,h:'e.g. Jan 2022'},{k:'end',l:'End',half:1,h:'Leave blank if current'},{k:'hb',l:'What you did',t:'h',h:'Start each with an action word: Led, Built, Helped, Improved… Add numbers where you can.'},{k:'bullets',l:'',t:'steps',ph:'e.g. Trained 6 new team members on opening procedures',add:'+ Add a bullet'}],{...e,start:rMon(e.start),end:rMon(e.end)},
@@ -728,30 +767,40 @@ const hexRgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');const n=m?parseInt(m[1
 const WINC={0x20ac:128,0x201a:130,0x192:131,0x201e:132,0x2026:133,0x2020:134,0x2021:135,0x2c6:136,0x2030:137,0x160:138,0x2039:139,0x152:140,0x17d:142,0x2018:145,0x2019:146,0x201c:147,0x201d:148,0x2022:149,0x2013:150,0x2014:151,0x2dc:152,0x2122:153,0x161:154,0x203a:155,0x153:156,0x17e:158,0x178:159};
 const winS=t=>[...String(t)].map(c=>{const u=c.codePointAt(0);if(u<128||(u>=160&&u<256))return c;const w=WINC[u];return w?String.fromCharCode(w):(c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/^[\x20-\x7e]$/)||[''])[0]}).join('').replace(/ {2,}/g,' ');
 const pEsc=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[\r\n]+/g,' ');
-function resPDF(s){const M=resModel(s),r=rR(s),serif=r.style.font==='classic',AC=hexRgb(r.style.color||RCOL[0][0]),INK='0.13 0.13 0.15',MU='0.38 0.38 0.42';
+function resPDF(s){const M=resModel(s),r=rR(s),tp=rTpl(r),serif=tp==='classic',col=rCol(r),AC=hexRgb(col),TN=hexRgb(tint(col,.86)),INK='0.10 0.11 0.13',BODY='0.20 0.21 0.24',MU='0.42 0.44 0.48',RULE='0.82 0.83 0.86',WH='1 1 1';
  const FN=serif?['Times-Roman','Times-Bold','Times-Italic']:['Helvetica','Helvetica-Bold','Helvetica-Oblique'];
  const cv=document.createElement('canvas').getContext('2d'),fam=serif?'"Times New Roman",Times,"Liberation Serif",serif':'Arial,Helvetica,"Liberation Sans",sans-serif';
- const W=(t,sz,f)=>{cv.font=(f===1?'bold ':f===2?'italic ':'')+sz+'px '+fam;return cv.measureText(t).width};
- const PW=612,PH=792,ML=54,CW=PW-108,MB=54,pages=[];let ops=[],y=PH-50;
- const np=()=>{pages.push(ops);ops=[];y=PH-50};const need=h=>{if(y-h<MB)np()};
+ const W=(t,sz,f,tc=0)=>{cv.font=(f===1?'bold ':f===2?'italic ':'')+sz+'px '+fam;return cv.measureText(t).width+tc*Math.max(0,[...t].length-1)};
+ const PW=612,PH=792,ML=50,CW=PW-100,MB=50,TOP=PH-50,pages=[];let ops=[],y=TOP;
+ const np=()=>{pages.push(ops);ops=[];y=TOP};const need=h=>{if(y-h<MB)np()};
  const T=(t,x,yy,sz,f,c,tc=0)=>ops.push(`${c||INK} rg BT /F${f+1} ${sz} Tf ${tc} Tc ${x.toFixed(2)} ${yy.toFixed(2)} Td (${pEsc(winS(t))}) Tj ET`);
+ const rect=(x,yy,w,h,c)=>ops.push(`${c} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+ const rrect=(x,yy,w,h,rd,c)=>{const k=rd*.5523;ops.push(`${c} rg ${(x+rd).toFixed(2)} ${yy.toFixed(2)} m ${(x+w-rd).toFixed(2)} ${yy.toFixed(2)} l ${(x+w-rd+k).toFixed(2)} ${yy.toFixed(2)} ${(x+w).toFixed(2)} ${(yy+rd-k).toFixed(2)} ${(x+w).toFixed(2)} ${(yy+rd).toFixed(2)} c ${(x+w).toFixed(2)} ${(yy+h-rd).toFixed(2)} l ${(x+w).toFixed(2)} ${(yy+h-rd+k).toFixed(2)} ${(x+w-rd+k).toFixed(2)} ${(yy+h).toFixed(2)} ${(x+w-rd).toFixed(2)} ${(yy+h).toFixed(2)} c ${(x+rd).toFixed(2)} ${(yy+h).toFixed(2)} l ${(x+rd-k).toFixed(2)} ${(yy+h).toFixed(2)} ${x.toFixed(2)} ${(yy+h-rd+k).toFixed(2)} ${x.toFixed(2)} ${(yy+h-rd).toFixed(2)} c ${x.toFixed(2)} ${(yy+rd).toFixed(2)} l ${x.toFixed(2)} ${(yy+rd-k).toFixed(2)} ${(x+rd-k).toFixed(2)} ${yy.toFixed(2)} ${(x+rd).toFixed(2)} ${yy.toFixed(2)} c f`)};
+ const line=(x1,y1,x2,y2,c,w)=>ops.push(`${c} RG ${w} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
  const wrap=(t,sz,f,w)=>{const out=[];for(const para of String(t).split(/\n/)){let cur='';for(const wd of para.split(/\s+/).filter(Boolean)){const tr=cur?cur+' '+wd:wd;if(!cur||W(tr,sz,f)<=w)cur=tr;else{out.push(cur);cur=wd}}if(cur)out.push(cur)}return out};
- const lines=(t,sz,f,x,w,lh,c,center)=>{for(const l of wrap(t,sz,f,w)){need(lh);const xx=center?ML+(CW-W(l,sz,f))/2:x;T(l,xx,y-lh*.78,sz,f,c);y-=lh}};
- const cen=serif;
- for(let i=0;i<M.length;i++){const b=M[i];
-  if(b.t==='name'){lines(b.text,serif?24:23,1,ML,CW,28,serif?INK:AC,cen)}
-  else if(b.t==='headline'){lines(b.text,11.5,2,ML,CW,15,MU,cen)}
-  else if(b.t==='contact'){y-=2;lines(b.text,9.5,0,ML,CW,13,MU,cen);y-=4}
-  else if(b.t==='h'){y-=10;need(40);const t=b.text.toUpperCase();T(t,ML,y-13,10.5,1,AC,0.9);y-=17;ops.push(`${AC} RG 0.8 w ${ML} ${y.toFixed(2)} m ${ML+CW} ${y.toFixed(2)} l S`);y-=7}
-  else if(b.t==='entry'){need(42);const rw=b.right?W(b.right,9.5,0):0,lw=CW-rw-12,L=wrap(b.left,10.5,1,lw);
-   L.forEach((l,j)=>{T(l,ML,y-11,10.5,1);if(j===0&&b.right)T(b.right,ML+CW-rw,y-11,9.5,0,MU);y-=14});if(b.sub)lines(b.sub,10,2,ML,CW,13.5,MU);y-=2}
-  else if(b.t==='bullet'){const L=wrap(b.text,10,0,CW-14);L.forEach((l,j)=>{need(13.5);if(j===0)T('\u2022',ML+3,y-10.5,10,0);T(l,ML+14,y-10.5,10,0);y-=13.5})}
-  else if(b.t==='para'){lines(b.text,10,0,ML,CW,13.5)}
-  else if(b.t==='gap'){y-=6}}
+ const lines=(t,sz,f,x,w,lh,c,center)=>{for(const l of wrap(t,sz,f,w)){need(lh);T(l,center?ML+(CW-W(l,sz,f))/2:x,y-lh*.76,sz,f,c);y-=lh}};
+ const head=M.filter(b=>['name','headline','contact'].includes(b.t)),nm=head[0].text,hl=(head[1]||{}).text||'',ct=(head[2]||{}).items||[];
+ if(tp==='executive'){const nl=wrap(nm,26,1,CW),cl=wrap(ct.join('   •   '),9.5,0,CW),hh=34+nl.length*30+(hl?17:0)+cl.length*13+18;rect(0,PH-hh,PW,hh,AC);y=PH-34;
+  nl.forEach(l=>{T(l,ML,y-23,26,1,WH,-.3);y-=30});if(hl){T(hl,ML,y-12,12,0,TN);y-=17}y-=6;cl.forEach(l=>{T(l,ML,y-10,9.5,0,WH);y-=13});y=PH-hh-14}
+ else if(tp==='classic'){y=TOP;lines(nm,25,1,ML,CW,30,INK,1);if(hl)lines(hl,11.5,2,ML,CW,15,MU,1);y-=2;lines(ct.join('   |   '),9.5,0,ML,CW,13,MU,1);y-=6;line(ML,y,ML+CW,y,INK,.9);y-=4}
+ else{rect(0,PH-10,PW,10,AC);y=TOP-4;wrap(nm,27,1,CW).forEach(l=>{T(l,ML,y-24,27,1,INK,-.4);y-=31});if(hl){lines(hl,12.5,0,ML,CW,17,AC)}y-=3;lines(ct.join('   •   '),9.5,0,ML,CW,13,MU);y-=4}
+ for(const b of M){
+  if(b.t==='h'){y-=14;need(44);const t=b.text.toUpperCase();
+   if(tp==='classic'){T(t,ML,y-11,10.5,1,AC,1.2);y-=15;line(ML,y,ML+CW,y,RULE,.6);y-=8}
+   else if(tp==='executive'){T(t,ML,y-11,10.5,1,INK,1.3);y-=15;rect(ML,y-1,26,2.2,AC);y-=10}
+   else{const tw=W(t,9.5,1,1.6);T(t,ML,y-10,9.5,1,AC,1.6);line(ML+tw+10,y-6.6,ML+CW,y-6.6,RULE,.7);y-=19}}
+  else if(b.t==='entry'){need(46);const dw=b.date?W(b.date,9.5,0):0,L=wrap(b.title,11,1,CW-dw-14);
+   L.forEach((l,j)=>{T(l,ML,y-11,11,1,INK);if(j===0&&b.date)T(b.date,ML+CW-dw,y-11,9.5,0,MU);y-=14.5});
+   if(b.sub||b.meta){const mw=b.meta?W(b.meta,9.5,2):0;wrap(b.sub,10,tp==='classic'?2:0,CW-mw-14).forEach((l,j)=>{T(l,ML,y-10.5,10,tp==='classic'?2:0,tp==='classic'?BODY:AC);if(j===0&&b.meta)T(b.meta,ML+CW-mw,y-10.5,9.5,2,MU);y-=14});if(!b.sub&&b.meta){}}
+   y-=2}
+  else if(b.t==='bullet'){wrap(b.text,10,0,CW-15).forEach((l,j)=>{need(14);if(j===0){if(tp==='classic')T('\u2022',ML+3,y-10.5,10,0,BODY);else rrect(ML+3,y-8.2,3.4,3.4,1.7,AC)}T(l,ML+15,y-10.5,10,0,BODY);y-=14})}
+  else if(b.t==='para'){lines(b.text,10.5,0,ML,CW,15,BODY)}
+  else if(b.t==='chips'){if(tp==='classic'){lines(b.items.join('   •   '),10,0,ML,CW,14,BODY)}else{let x=ML;need(20);for(const c of b.items){const w=W(c,9.5,0)+16;if(x+w>ML+CW){x=ML;y-=21;need(20)}rrect(x,y-17,w,16.5,8.25,TN);T(c,x+8,y-12.3,9.5,0,INK);x+=w+6}y-=21}}
+  else if(b.t==='gap'){y-=7}}
  pages.push(ops);
  const objs=[],add=o=>(objs.push(o),objs.length);
  add('<< /Type /Catalog /Pages 2 0 R >>');add('PAGES');FN.forEach(f=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
- const info=add(`<< /Title (${pEsc(winS((r.b.name||'')+' Resume'))}) /Producer (Get It Together) >>`);
+ const info=add(`<< /Title (${pEsc(winS((r.b.name||'')+' Resume'))}) /Author (${pEsc(winS(r.b.name||''))}) /Producer (Get It Together) >>`);
  const kids=pages.map(o=>{const c=o.join('\n'),cid=add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${cid} 0 R >>`)});
  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
  let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offs=objs.map((o,i)=>{const at=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return at});
@@ -767,28 +816,31 @@ function zipBlob(files,type){const te=new TextEncoder(),parts=[],cd=[];let off=0
   parts.push(new Uint8Array(h.buffer),nb,data);cd.push(new Uint8Array(e.buffer),nb);off+=30+nb.length+data.length}
  const cs=cd.reduce((a,b)=>a+b.length,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
  return new Blob([...parts,...cd,new Uint8Array(z.buffer)],{type})}
-function resDOCX(s){const M=resModel(s),r=rR(s),serif=r.style.font==='classic',AC=(r.style.color||RCOL[0][0]).replace('#',''),FONT=serif?'Times New Roman':'Calibri',MU='5F5F66';
+function resDOCX(s){const M=resModel(s),r=rR(s),tp=rTpl(r),serif=tp==='classic',col=rCol(r),AC=col.replace('#',''),TN=tint(col,.86).replace('#',''),FONT=serif?'Times New Roman':'Calibri',MU='6B6F76',INK='1A1C21',BODY='33363D';
  const X=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
- const R=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}${o.sp?`<w:spacing w:val="${o.sp}"/>`:''}${o.sz?`<w:sz w:val="${o.sz*2}"/><w:szCs w:val="${o.sz*2}"/>`:''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
- const P=(runs,o={})=>`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.border?`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="${o.border}"/></w:pBdr>`:''}${o.tab?`<w:tabs><w:tab w:val="${o.tab[0]}" w:pos="${o.tab[1]}"/></w:tabs>`:''}<w:spacing w:before="${o.before||0}" w:after="${o.after||0}"/>${o.ind?`<w:ind w:left="${o.ind}" w:hanging="${o.hang||0}"/>`:''}${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${runs}</w:p>`;
- const TAB='<w:r><w:tab/></w:r>',jc=serif?'center':'';let body='';
+ const R=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}<w:color w:val="${o.c||BODY}"/>${o.sp?`<w:spacing w:val="${o.sp}"/>`:''}<w:sz w:val="${(o.sz||10)*2}"/><w:szCs w:val="${(o.sz||10)*2}"/>${o.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`:''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+ const P=(runs,o={})=>`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.bdr?`<w:pBdr>${o.bdr}</w:pBdr>`:''}${o.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`:''}${o.tab?`<w:tabs><w:tab w:val="${o.tab[0]}" w:pos="${o.tab[1]}"/></w:tabs>`:''}<w:spacing w:before="${o.before||0}" w:after="${o.after||0}"${o.line?` w:line="${o.line}" w:lineRule="auto"`:''}/>${o.ind!=null?`<w:ind w:left="${o.ind}" w:right="${o.indR||0}" w:hanging="${o.hang||0}"/>`:''}${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${runs}</w:p>`;
+ const TAB='<w:r><w:tab/></w:r>',head=M.filter(b=>['name','headline','contact'].includes(b.t)),nm=head[0].text,hl=(head[1]||{}).text||'',ct=(head[2]||{}).items||[];let body='';
+ if(tp==='executive'){const sh={shd:AC,bdr:['top','left','bottom','right'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="${k==='top'||k==='bottom'?14:14}" w:color="${AC}"/>`).join('')};body+=P(R(nm,{b:1,sz:26,c:'FFFFFF'}),{...sh,after:40})+(hl?P(R(hl,{sz:12,c:TN}),{...sh,after:60}):'')+P(R(ct.join('   •   '),{sz:9.5,c:'FFFFFF'}),{...sh})+P('',{after:200})}
+ else if(tp==='classic'){body+=P(R(nm,{b:1,sz:25,c:INK}),{jc:'center',after:40})+(hl?P(R(hl,{i:1,sz:11.5,c:MU}),{jc:'center',after:40}):'')+P(R(ct.join('   |   '),{sz:9.5,c:MU}),{jc:'center',after:120,bdr:`<w:bottom w:val="single" w:sz="8" w:space="6" w:color="${INK}"/>`})}
+ else{body+=P(R(nm,{b:1,sz:27,c:INK}),{bdr:`<w:top w:val="single" w:sz="48" w:space="14" w:color="${AC}"/>`,after:40})+(hl?P(R(hl,{sz:12.5,c:AC}),{after:60}):'')+P(R(ct.join('   •   '),{sz:9.5,c:MU}),{after:60})}
  M.forEach(b=>{
-  if(b.t==='name')body+=P(R(b.text,{b:1,sz:serif?24:22,c:serif?'222222':AC}),{jc,after:40});
-  else if(b.t==='headline')body+=P(R(b.text,{i:1,sz:11.5,c:MU}),{jc,after:40});
-  else if(b.t==='contact')body+=P(R(b.text,{sz:9.5,c:MU}),{jc,after:80});
-  else if(b.t==='h')body+=P(R(b.text,{b:1,caps:1,sz:10.5,c:AC,sp:18}),{keep:1,border:AC,before:220,after:100});
-  else if(b.t==='entry')body+=P(R(b.left,{b:1,sz:10.5})+(b.right?TAB+R(b.right,{sz:9.5,c:MU}):''),{keep:1,tab:['right',10080],before:40})+(b.sub?P(R(b.sub,{i:1,sz:10,c:MU}),{keep:1,after:20}):'');
-  else if(b.t==='bullet')body+=P(R('\u2022')+TAB+R(b.text,{sz:10}),{tab:['left',300],ind:300,hang:300,after:20});
-  else if(b.t==='para')body+=P(R(b.text,{sz:10}),{after:40});
-  else if(b.t==='gap')body+=P('',{after:40})});
+  if(b.t==='h'){if(tp==='classic')body+=P(R(b.text,{b:1,caps:1,sz:10.5,c:AC,sp:24}),{keep:1,bdr:`<w:bottom w:val="single" w:sz="4" w:space="2" w:color="D0D3D9"/>`,before:260,after:100});
+   else if(tp==='executive')body+=P(R(b.text,{b:1,caps:1,sz:10.5,c:INK,sp:26}),{keep:1,bdr:`<w:bottom w:val="single" w:sz="12" w:space="3" w:color="${AC}"/>`,before:280,after:120});
+   else body+=P(R(b.text,{b:1,caps:1,sz:9.5,c:AC,sp:32}),{keep:1,bdr:`<w:bottom w:val="single" w:sz="4" w:space="3" w:color="D0D3D9"/>`,before:280,after:120})}
+  else if(b.t==='entry'){body+=P(R(b.title,{b:1,sz:11,c:INK})+(b.date?TAB+R(b.date,{sz:9.5,c:MU}):''),{keep:1,tab:['right',10080],before:60});if(b.sub||b.meta)body+=P(R(b.sub,{sz:10,c:tp==='classic'?BODY:AC,i:tp==='classic'})+(b.meta?TAB+R(b.meta,{i:1,sz:9.5,c:MU}):''),{keep:1,tab:['right',10080],after:40})}
+  else if(b.t==='bullet')body+=P(R('\u2022',{c:tp==='classic'?BODY:AC,b:1})+TAB+R(b.text,{sz:10}),{tab:['left',300],ind:300,hang:300,after:30});
+  else if(b.t==='para')body+=P(R(b.text,{sz:10.5}),{after:40,line:276});
+  else if(b.t==='chips')body+=P(tp==='classic'?R(b.items.join('   •   '),{sz:10}):b.items.map(c=>R('\u00a0'+c+'\u00a0',{sz:9.5,c:INK,shd:TN})).join(R('   ',{sz:9.5})),{after:40,line:300});
+  else if(b.t==='gap')body+=P('',{line:100})});
  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const files=[
   ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'],
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
   ['docProps/core.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X((r.b.name||'')+' Resume')}</dc:title><dc:creator>${X(r.b.name||'')}</dc:creator></cp:coreProperties>`],
   ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-  ['word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:eastAsia="${FONT}" w:cs="${FONT}"/><w:color w:val="222222"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`],
-  ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1008" w:right="1080" w:bottom="1008" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
+  ['word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:eastAsia="${FONT}" w:cs="${FONT}"/><w:color w:val="${BODY}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`],
+  ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="${tp==='executive'?720:900}" w:right="1080" w:bottom="900" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
  return zipBlob(files,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* ---------- health journal ---------- */
 const isJournal=s=>s.kind==='journal';
@@ -2030,7 +2082,7 @@ $('#dlgB').addEventListener('click',async e=>{const b=e.target.closest('[data-na
  try{k=b.dataset.nact==='on'?await pushOn():b.dataset.nact==='off'?(await pushOff(),'off'):await pushTest()}catch(err){console.warn(err);k='noserver'}
  if(box)box.innerHTML=nstatHtml(k);if(k==='on')toast('Notifications are on 🔔')});
 Object.assign(A,{'add-wres':()=>{const s={id:uidg(),name:'Resume',icon:'📄',kind:'resume',items:[],r:{}};S.work.sections.push(s);queue('work');render();setTimeout(()=>resBasic(s),60)},
- 'res-basic':b=>{const s=find(S.work.sections,b.dataset.s);s&&resBasic(s)},'res-exp':b=>{const s=find(S.work.sections,b.dataset.s);s&&resExp(s,b.dataset.id?find(rR(s).exp,b.dataset.id)||{}:{})},'res-edu':b=>{const s=find(S.work.sections,b.dataset.s);s&&resEdu(s,b.dataset.id?find(rR(s).edu,b.dataset.id)||{}:{})},'res-skills':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSkills(s)},'res-sec':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSecItem(s,b.dataset.id?find(rR(s).secs,b.dataset.id)||{}:{})},'res-import':b=>{const s=find(S.work.sections,b.dataset.s);s&&resImport(s)},
+ 'res-basic':b=>{const s=find(S.work.sections,b.dataset.s);s&&resBasic(s)},'res-exp':b=>{const s=find(S.work.sections,b.dataset.s);s&&resExp(s,b.dataset.id?find(rR(s).exp,b.dataset.id)||{}:{})},'res-edu':b=>{const s=find(S.work.sections,b.dataset.s);s&&resEdu(s,b.dataset.id?find(rR(s).edu,b.dataset.id)||{}:{})},'res-skills':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSkills(s)},'res-sec':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSecItem(s,b.dataset.id?find(rR(s).secs,b.dataset.id)||{}:{})},'res-import':b=>{const s=find(S.work.sections,b.dataset.s);s&&resImport(s)},'res-tpl':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.tpl=b.dataset.v;delete rR(s).style.font;queue('work');render()}},'res-col':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.color=b.dataset.v;queue('work');render()}},
  'res-pdf':b=>{const s=find(S.work.sections,b.dataset.s);if(s)dlBlob(resPDF(s),resFile(s,'pdf'))},'res-docx':b=>{const s=find(S.work.sections,b.dataset.s);if(s)dlBlob(resDOCX(s),resFile(s,'docx'))},
  'jr-day':b=>{const t=today(),d=b.dataset.d>t?t:b.dataset.d;jView={s:b.dataset.s,d};render()},'jr-edit':b=>{const q=find(S.health.sections,b.dataset.s);q&&jForm(q,b.dataset.d||today())},'jr-copy':b=>{const q=find(S.health.sections,b.dataset.s);if(!q)return;const txt=jText(q);form('Copy your journal',[{k:'txt',l:'Last 30 days',t:'textarea',h:'Paste it into a message, email or notes app, or show it at an appointment.'}],{txt},async v=>{try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Select the text and copy it')}},null,'Copy')},notif:()=>notifDialog(),'add-eclass':b=>{let q=b.dataset.s&&find(S.education.sections,b.dataset.s);if(!q){q=S.education.sections.find(z=>z.kind==='classes');if(!q){q={id:uidg(),name:'Classes',icon:'📘',kind:'classes',items:[]};S.education.sections.push(q);queue('education')}}eItemForm(q,{school:b.dataset.school})}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}});
