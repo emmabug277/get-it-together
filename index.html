@@ -128,6 +128,24 @@ body.tedit{cursor:text}.tehov{outline:2px dashed var(--ac,#2f8f6b);outline-offse
 .slp{flex:none;font-size:13px;font-weight:700;color:var(--mute)}
 .slwho{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,#d6336c 12%,transparent);color:color-mix(in srgb,#d6336c 80%,var(--ink))}
 .sli.done .slq{opacity:.6}
+
+/* home week overview */
+body[data-sec=today] .head p{white-space:normal}
+.wknav{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.wkover{margin-bottom:16px;border-color:color-mix(in srgb,#e5484d 35%,var(--line))}
+.wkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
+.wkday{padding:14px 14px 10px;min-height:120px}
+.wkday>header{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
+.wkhd{flex:1;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.wkdn{font-size:16px;font-weight:850;letter-spacing:-.01em}.wkdd{grid-row:2;font-size:12px;font-weight:700;color:var(--mute)}
+.wktag{grid-row:1/3;grid-column:2;align-self:center;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--ac,#7c5cff) 14%,transparent);color:color-mix(in srgb,var(--ac,#7c5cff) 85%,var(--ink))}
+.wkadd{flex:none;min-width:32px;padding:4px 10px!important}
+.wkday.is-today{border:2px solid color-mix(in srgb,var(--ac,#7c5cff) 55%,transparent);box-shadow:0 14px 30px -20px color-mix(in srgb,var(--ac,#7c5cff) 70%,transparent)}
+.wkday.is-today .wktag{background:var(--ac,#7c5cff);color:#fff}
+.wkday.is-past{opacity:.7}
+.wkl .item{padding-top:6px;padding-bottom:6px}
+.wkfree{margin:6px 0 4px;color:var(--mute);font-size:13px}
+body.dragging .wkday.dz-ok{outline:2px dashed color-mix(in srgb,var(--ac,#7c5cff) 45%,transparent)}
 /* people profiles */
 .pchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.pchips span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--fam,#d6336c) 10%,transparent);color:var(--mute)}
 .pview{display:grid;gap:12px}
@@ -517,7 +535,7 @@ h1,h2,h3{font-weight:900;letter-spacing:-.01em}h3{font-weight:800}
 /* page heading */
 .head{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:4px solid transparent;border-image:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 40%,#ff7ac6),transparent) 1;margin-bottom:20px}
 .head h1::before{margin-inline-end:.28em}
-body[data-sec=today] .head h1::before{content:"🎶"}body[data-sec=calendar] .head h1::before{content:"🗓️"}body[data-sec=projects] .head h1::before{content:"🚀"}body[data-sec=people] .head h1::before{content:"💛"}body[data-sec=chores] .head h1::before{content:"🧹"}body[data-sec=studies] .head h1::before{content:"📚"}body[data-sec=voice] .head h1::before{content:"🎙️"}body[data-sec=finances] .head h1::before{content:"💸"}
+body[data-sec=today] .head h1::before{content:"📅"}body[data-sec=calendar] .head h1::before{content:"🗓️"}body[data-sec=projects] .head h1::before{content:"🚀"}body[data-sec=people] .head h1::before{content:"💛"}body[data-sec=chores] .head h1::before{content:"🧹"}body[data-sec=studies] .head h1::before{content:"📚"}body[data-sec=voice] .head h1::before{content:"🎙️"}body[data-sec=finances] .head h1::before{content:"💸"}
 /* cards */
 .card,.stat,.rw{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:var(--sh1)}
 .card{border-radius:26px;padding:20px;background:var(--paper)}
@@ -2084,6 +2102,22 @@ document.addEventListener('click',e=>{if(!tEdit)return;if(e.target.closest('#ted
 let hovEl=null;document.addEventListener('mousemove',e=>{if(!tEdit)return;const n=e.target.closest&&e.target.closest('dialog,.ctx')?null:textAt(e.clientX,e.clientY);const el=n&&n.parentElement;if(el===hovEl)return;hovEl&&hovEl.classList.remove('tehov');hovEl=el;el&&el.classList.add('tehov')});
 if($('#tedit'))$('#tedit').onclick=()=>{tEdit=!tEdit;$('#tedit').setAttribute('aria-pressed',tEdit);$('#tedit').textContent=tEdit?'✓ Done editing':'✎ Edit text';document.body.classList.toggle('tedit',tEdit);if(!tEdit&&hovEl){hovEl.classList.remove('tehov');hovEl=null}else if(tEdit)toast('Click any heading, label or button text to rename it. Click an entry to edit it as usual.')};
 
+
+/* ---------- home: this week at a glance ---------- */
+let wkOff=0;
+function vToday(){const t=today(),start=addDays(t,wkOff*7),end=addDays(start,6),all=itemsIn(start,end);
+ const over=wkOff===0?itemsIn(addDays(t,-60),addDays(t,-1)).filter(i=>['task','study','bill','chore'].includes(i.kind)&&!i.done):[];
+ const open=all.filter(i=>!i.done),ev=all.filter(i=>i.kind==='event'||i.kind==='shev').length,bills=all.filter(i=>i.kind==='bill'&&!i.done),bsum=bills.reduce((a,i)=>a+(Number(i.amt)||0),0),bd=all.filter(i=>i.kind==='bday').length;
+ const fmtR=d=>pd(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const title=wkOff===0?'This week':wkOff===1?'Next week':wkOff===-1?'Last week':fmtR(start)+' – '+fmtR(end);
+ const summary=[all.length?all.length+' thing'+(all.length===1?'':'s')+(wkOff===0?' coming up':''):'Nothing on the calendar',ev?ev+' event'+(ev===1?'':'s'):'',bills.length?bills.length+' bill'+(bills.length===1?'':'s')+(bsum?' ('+money(bsum)+')':''):'',bd?bd+' birthday'+(bd===1?'':'s'):''].filter(Boolean).join(' · ');
+ const days=[...Array(7)].map((_,k)=>{const d=addDays(start,k),its=all.filter(i=>i.date===d).sort((a,b)=>(a.time?0:1)-(b.time?0:1)||String(a.time||'').localeCompare(String(b.time||''))),n=diff(t,d),dt=pd(d);
+  const tag=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':'';
+  return `<section class="card wkday ${n===0?'is-today':''} ${n<0?'is-past':''}" data-dz="calday" data-zp="${esc(JSON.stringify(d))}"><header><button class="wkhd" data-act="wk-day" data-d="${d}" title="Open ${esc(jLong(d))} on the calendar"><span class="wkdn">${esc(dt.toLocaleDateString(undefined,{weekday:'long'}))}</span><span class="wkdd">${esc(dt.toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>${tag?`<span class="wktag">${tag}</span>`:''}</button><button class="btn ghost sm wkadd" data-act="add-event" data-d="${d}" aria-label="Add an event on ${esc(jLong(d))}" title="Add an event">+</button></header>${its.length?`<ul class="list wkl">${its.map(i=>row(i,false)).join('')}</ul>`:`<p class="wkfree">${n<0?'Nothing was planned.':'Free day ✨'}</p>`}</section>`}).join('');
+ return `<div class="head"><div><h1>${esc(title)}</h1><p class="mute">${esc(fmtR(start)+' – '+fmtR(end)+' · '+summary)}</p></div><div class="acts"><button class="btn" data-act="add-event" data-d="${t}">+ Event</button><button class="btn ghost" data-act="add-bill">+ Bill</button></div></div>
+ <div class="wknav"><button class="btn ghost sm" data-act="wk-nav" data-v="-1" aria-label="Previous week">‹ Previous</button>${wkOff?'<button class="btn ghost sm" data-act="wk-nav" data-v="0">Back to this week</button>':''}<button class="btn ghost sm" data-act="wk-nav" data-v="1" aria-label="Next week">Next ›</button></div>
+ ${over.length?`<section class="card wkover"><h2>Overdue <span class="mute" style="font-weight:600">${over.length}</span></h2>${list(over,true,'')}</section>`:''}
+ <div class="wkgrid">${days}</div>`}
 /* ---------- Weekly Rhythm ---------- */
 const RCATS={Work:'#2f5bea',Health:'#e5484d',Finance:'#1f9d6b',Hobbies:'#7a3fd1',Education:'#d89a00',People:'#d6336c',Home:'#2f8f6b',Rest:'#64748b',Other:'#8a8fa3'};
 const RSTART=[['Morning routine',[0,1,2,3,4,5,6],'07:00','08:00','Home'],['Work',[1,2,3,4,5],'09:00','17:00','Work'],['Workout',[1,3,5],'18:00','19:00','Health'],['Study',[2,4],'19:30','21:00','Education'],['Hobby time',[1,3],'20:00','21:00','Hobbies'],['Family time',[6],'10:00','13:00','People'],['Bills and budget',[0],'17:00','18:00','Finance']];
@@ -2091,7 +2125,7 @@ const tmin=t=>{const[h,m]=String(t||'0:0').split(':').map(Number);return (h||0)*
 const minT=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 function rhyForm(b){form(b.id?'Edit block':'New block',[{k:'title',l:'What',req:1},{k:'days',l:'Days'},{k:'start',l:'Starts',t:'time',req:1,half:1},{k:'end',l:'Ends',t:'time',req:1,half:1},{k:'cat',l:'Category',t:'select',fixed:1,o:Object.keys(RCATS)},{k:'notes',l:'Notes',t:'textarea'}].map(f=>f.k==='days'?{...f,t:'days'}:f),b,
   v=>{if(!v.days.length){toast('Pick at least one day');return}if(tmin(v.end)<=tmin(v.start))v.end=minT(Math.min(1439,tmin(v.start)+60));upsert(S.rhythm.blocks,{...b,...v,id:b.id||uidg()});queue('rhythm');render()},b.id&&(()=>{drop(S.rhythm.blocks,b.id);queue('rhythm');render()}))}
-function vToday(){
+function vRhythmOld(){
   const B=S.rhythm.blocks,t=today(),td=pd(t).getDay(),HH=52;
   const empty=!S.calendar.events.length&&!S.family.members.length&&!S.studies.courses.some(c=>!PRESET_COURSES.some(n=>c.id==='c-'+n.toLowerCase()))&&!S.money.bills.length&&!B.length;
   let lo=6,hi=22;B.forEach(b=>{lo=Math.min(lo,Math.floor(tmin(b.start)/60));hi=Math.max(hi,Math.ceil(tmin(b.end)/60))});
@@ -2117,7 +2151,7 @@ function vToday(){
   ${B.length?`<div class="rleg">${Object.keys(RCATS).filter(k=>tot[k]).map(k=>`<span class="tag" style="--c:${RCATS[k]};background:color-mix(in srgb,${RCATS[k]} 16%,transparent);color:inherit"><i class="rdot" style="background:${RCATS[k]}"></i>${esc(k)} · ${Math.round(tot[k]*10)/10} h</span>`).join('')}</div>`:''}
   ${!empty&&!B.length?`<button class="btn ghost sm" data-act="rhy-starter" style="justify-self:start">Add a starter week</button>`:''}</section>`;
 }
-Object.assign(A,{'rhy-new':()=>rhyForm({days:[td0()],start:'09:00',end:'10:00',cat:'Work'}),'rhy-add':b=>{const h=+b.dataset.h;rhyForm({days:[+b.dataset.day],start:minT(h*60),end:minT(Math.min(1439,h*60+60)),cat:'Other'})},'edit-rhy':b=>{const r=find(S.rhythm.blocks,b.dataset.id);r&&rhyForm(r)},
+Object.assign(A,{'wk-nav':b=>{const v=Number(b.dataset.v);wkOff=v===0?0:wkOff+v;render();scrollTo({top:0,behavior:'smooth'})},'wk-day':b=>{calSel=b.dataset.d;calM=b.dataset.d.slice(0,7);location.hash='calendar'},'rhy-new':()=>rhyForm({days:[td0()],start:'09:00',end:'10:00',cat:'Work'}),'rhy-add':b=>{const h=+b.dataset.h;rhyForm({days:[+b.dataset.day],start:minT(h*60),end:minT(Math.min(1439,h*60+60)),cat:'Other'})},'edit-rhy':b=>{const r=find(S.rhythm.blocks,b.dataset.id);r&&rhyForm(r)},
  'rhy-starter':()=>{RSTART.forEach(([title,days,start,end,cat])=>S.rhythm.blocks.push({id:uidg(),title,days,start,end,cat,notes:''}));queue('rhythm');render()}});
 function td0(){return pd(today()).getDay()}
 
