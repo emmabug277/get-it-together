@@ -146,6 +146,24 @@ body[data-sec=today] .head p{white-space:normal}
 .wkl .item{padding-top:6px;padding-bottom:6px}
 .wkfree{margin:6px 0 4px;color:var(--mute);font-size:13px}
 body.dragging .wkday.dz-ok{outline:2px dashed color-mix(in srgb,var(--ac,#7c5cff) 45%,transparent)}
+
+/* medicine cabinet */
+@media (min-width:900px){.grid>.cabcard,.hubgrid>.cabcard{grid-column:span 2}}
+.cabstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.cabstats>div{display:grid;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.cabstats b{font-size:20px;line-height:1.1}.cabstats span{font-size:12px;color:var(--mute);font-weight:600}
+.cabstats .bad{background:color-mix(in srgb,#e5484d 12%,var(--bg));border-color:color-mix(in srgb,#e5484d 35%,var(--line))}.cabstats .warn{background:color-mix(in srgb,#f5b301 14%,var(--bg))}
+.cabalert{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e5484d 10%,var(--bg));font-size:13px}
+.cabtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.cabtools .rseg b{font-size:11px;margin-left:2px;opacity:.75}
+.cabgrp{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}.cabgrp select{min-height:34px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font:inherit;color:var(--ink)}
+.cabq-in{flex:1;min-width:120px;min-height:34px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font:inherit}
+.cabg .frsub span{font-weight:700;opacity:.7}
+.cabi{align-items:center;gap:8px}.cabic{font-size:20px;flex:none}.cabi .it-main{padding:0;min-height:0;text-align:left;display:grid;gap:1px}
+.cabi.expired .it-t{color:#c5282d}
+.cabq{flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 7%,transparent);white-space:nowrap}
+.cabq.low{background:color-mix(in srgb,#f5b301 25%,transparent);color:color-mix(in srgb,#8a5a00 85%,var(--ink))}
+.cabuse{flex:none;padding:3px 9px!important;min-height:0!important;font-weight:800}
+@media (max-width:600px){.cabstats{grid-template-columns:repeat(2,minmax(0,1fr))}.cabi{flex-wrap:wrap}.cabi .it-main{flex:1 1 60%}}
 /* people profiles */
 .pchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.pchips span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--fam,#d6336c) 10%,transparent);color:var(--mute)}
 .pview{display:grid;gap:12px}
@@ -906,6 +924,47 @@ function resDOCX(s){const M=resModel(s),r=rR(s),tp=rTpl(r),serif=tp==='classic',
   ['word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:eastAsia="${FONT}" w:cs="${FONT}"/><w:color w:val="${BODY}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`],
   ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="${tp==='executive'?720:900}" w:right="1080" w:bottom="900" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
  return zipBlob(files,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+
+/* ---------- medicine cabinet ---------- */
+const isCab=s=>s.kind==='cabinet';
+const CAB_TYPE=['Pain and fever','Allergy','Cold, cough and flu','Stomach and digestion','First aid','Prescription','Vitamins and supplements','Skin care','Eye and ear','Sleep','Other'];
+const CAB_FORM=['Tablets','Capsules','Chewables','Liquid','Cream or ointment','Spray','Drops','Inhaler','Patches','Bandages','Other'];
+const CAB_UNIT=['tablets','capsules','ml','oz','doses','pieces','bottles','tubes','boxes'];
+const CAB_ONE={tablets:'tablet',capsules:'capsule',doses:'dose',pieces:'piece',bottles:'bottle',tubes:'tube',boxes:'box'};
+const CAB_LOC=['Bathroom cabinet','Kitchen','Bedroom','First aid kit','Travel bag','Car','Diaper bag'];
+const CAB_ICON={'Pain and fever':'🌡️','Allergy':'🤧','Cold, cough and flu':'🍵','Stomach and digestion':'🫄','First aid':'🩹','Prescription':'💊','Vitamins and supplements':'🍊','Skin care':'🧴','Eye and ear':'👁️','Sleep':'😴','Other':'📦'};
+let cabView={};
+const cabAfter=x=>{if(!x.opened||!Number(x.within))return'';const n=Number(x.within),u=x.withinUnit||'months';return u==='days'?addDays(x.opened,n):chAdd(x.opened,n,u==='weeks'?'week':'month')};
+function cabExp(x){const a=x.expires||'',b=cabAfter(x);return a&&b?(a<b?a:b):a||b}
+const cabExpWhy=x=>{const b=cabAfter(x);return b&&(!x.expires||b<x.expires)?'after opening':''};
+const cabLow=x=>x.qty!==''&&x.qty!=null&&Number(x.low)>0&&Number(x.qty)<=Number(x.low);
+const cabState=x=>{const e=cabExp(x),t=today();if(e&&e<t)return'expired';if(e&&e<=addDays(t,30))return'soon';return''};
+function cabCard(s){const it=s.items||[],t=today(),V=cabView[s.id]||(cabView[s.id]={f:'all',g:'type'}),S_=esc(s.id);
+ const exp=it.filter(x=>cabState(x)==='expired'),soon=it.filter(x=>cabState(x)==='soon'),low=it.filter(cabLow),rx=it.filter(x=>x.type==='Prescription'&&x.refills!==''&&x.refills!=null);
+ let L=it.slice();if(V.f==='exp')L=L.filter(x=>cabState(x));else if(V.f==='low')L=L.filter(cabLow);if(V.q)L=L.filter(x=>[x.title,x.usedFor,x.type,x.location,x.who].join(' ').toLowerCase().includes(V.q.toLowerCase()));
+ const key=x=>V.g==='loc'?(x.location||'No location'):V.g==='who'?(x.who||'Everyone'):(x.type||'Other');
+ const groups=[...new Set(L.map(key))].sort((a,b)=>a.localeCompare(b));
+ const row=x=>{const st=cabState(x),e=cabExp(x),lw=cabLow(x),q=x.qty!==''&&x.qty!=null;return `<li class="item cabi ${st}" style="--c:var(--hea)"><span class="cabic" aria-hidden="true">${CAB_ICON[x.type]||'💊'}</span><button class="it-main" data-act="cab-edit" data-s="${S_}" data-id="${esc(x.id)}"><span class="it-t">${esc(x.title)}${x.strength?` <span class="mute" style="font-weight:600">${esc(x.strength)}</span>`:''}</span><span class="it-s">${esc([x.usedFor,x.who&&V.g!=='who'?'for '+x.who:'',x.location&&V.g!=='loc'?x.location:''].filter(Boolean).join(' · '))}</span></button>
+  ${e?`<span class="sdate ${st==='expired'?'late':st==='soon'?'today':''}" title="${esc((st==='expired'?'Expired ':'Expires ')+jLong(e)+(cabExpWhy(x)?' (after opening)':''))}">${st==='expired'?'Expired':'Exp '+esc(pd(e).toLocaleDateString(undefined,e<=addDays(t,365)?{month:'short',day:'numeric'}:{month:'short',year:'numeric'}))}</span>`:''}
+  ${q?`<span class="cabq ${lw?'low':''}" title="${lw?'Running low':''}">${esc(String(x.qty))} ${esc(Number(x.qty)===1?(CAB_ONE[x.unit]||x.unit||''):x.unit||'')}</span><button class="btn ghost sm cabuse" data-act="cab-use" data-s="${S_}" data-id="${esc(x.id)}" aria-label="Use one ${esc(x.title)}" title="Used one">−1</button>`:''}</li>`};
+ const pill=(v,l,n)=>`<button data-act="cab-f" data-s="${S_}" data-v="${v}" aria-pressed="${V.f===v}">${l}${n!=null?` <b>${n}</b>`:''}</button>`;
+ return `<section class="card cabcard"><header><h2>${esc(s.icon||'🧰')} ${esc(s.name)}</h2><div class="acts" style="flex:none;gap:6px"><button class="btn sm" data-act="cab-add" data-s="${S_}">+ Add</button><button class="btn ghost sm" data-act="edit-hsec" data-s="${S_}" aria-label="Edit ${esc(s.name)}">✎</button></div></header>
+ ${it.length?`<div class="cabstats"><div><b>${it.length}</b><span>item${it.length===1?'':'s'}</span></div><div class="${exp.length?'bad':''}"><b>${exp.length}</b><span>expired</span></div><div class="${soon.length?'warn':''}"><b>${soon.length}</b><span>expire within 30 days</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>running low</span></div></div>
+ ${exp.length?`<p class="cabalert">⚠️ ${exp.length===1?esc(exp[0].title)+' has':exp.length+' items have'} expired. Expired medicine can be less effective. Check with a pharmacist about safe disposal.</p>`:''}
+ <div class="cabtools"><div class="rseg" role="group" aria-label="Show">${pill('all','All')}${pill('exp','Expiring',exp.length+soon.length)}${pill('low','Low',low.length)}</div><label class="cabgrp">Group by <select data-cabg="${S_}"><option value="type" ${V.g==='type'?'selected':''}>Type</option><option value="loc" ${V.g==='loc'?'selected':''}>Location</option><option value="who" ${V.g==='who'?'selected':''}>Person</option></select></label><input class="cabq-in" type="search" data-cabq="${S_}" value="${esc(V.q||'')}" placeholder="Search" aria-label="Search the cabinet"></div>
+ ${L.length?groups.map(g=>{const a=L.filter(x=>key(x)===g).sort((p,q)=>(cabState(q)==='expired')-(cabState(p)==='expired')||String(p.title).localeCompare(String(q.title)));return `<div class="cabg"><p class="frsub">${esc(V.g==='type'?(CAB_ICON[g]||'📦')+' '+g:g)} <span>${a.length}</span></p><ul class="list">${a.map(row).join('')}</ul></div>`}).join(''):`<p class="empty">${V.q?'Nothing matches “'+esc(V.q)+'”.':V.f==='exp'?'Nothing is expired or expiring soon. 👍':'Nothing is running low. 👍'}</p>`}`
+ :`<p class="empty">Keep track of what’s in your cabinet: how much is left, what it’s for, when you opened it and when it expires. You’ll see what’s expiring or running low at a glance.</p><div class="acts"><button class="btn" data-act="cab-add" data-s="${S_}">+ Add your first item</button></div>`}</section>`}
+function cabForm(s,x){const ppl=(S.family.members||[]).map(m=>m.name).filter(Boolean);
+ form(x.id?'Edit '+x.title:'Add to '+s.name,[
+ {k:'title',l:'Name',req:1,h:'e.g. Ibuprofen, Children’s Tylenol, Band-Aids'},{k:'strength',l:'Strength or size',half:1,h:'e.g. 200 mg, 160 mg/5 ml'},{k:'type',l:'Type',t:'select',o:CAB_TYPE,half:1},
+ {k:'usedFor',l:'What it’s for',h:'e.g. headaches, fever, allergies'},{k:'form',l:'Form',t:'select',o:CAB_FORM,half:1},{k:'who',l:'Who it’s for',half:1,list:['Everyone','Adults','Kids',...ppl],h:'Optional'},
+ {k:'hq',l:'How much you have',t:'h'},{k:'qty',l:'Amount left',t:'number',half:1},{k:'unit',l:'Unit',t:'select',o:CAB_UNIT,half:1},{k:'low',l:'Warn me when it’s down to',t:'number',half:1,h:'Optional, e.g. 5'},{k:'location',l:'Where it’s kept',t:'select',o:CAB_LOC,half:1},
+ {k:'hd',l:'Dates',t:'h'},{k:'opened',l:'Opened on',t:'date',half:1,h:'Leave blank if unopened'},{k:'expires',l:'Expires',t:'date',half:1,h:'From the package'},{k:'within',l:'Use within (after opening)',t:'number',half:1,h:'Optional, e.g. 6 for eye drops'},{k:'withinUnit',l:'Unit',t:'select',fixed:1,o:[['days','days'],['weeks','weeks'],['months','months']],half:1},
+ {k:'hr',l:'Directions and prescription details',t:'h'},{k:'dose',l:'Directions',t:'textarea',h:'Copy from the label, e.g. 1–2 tablets every 4–6 hours, no more than 6 in 24 hours'},{k:'rxNum',l:'Prescription number',half:1},{k:'refills',l:'Refills left',t:'number',half:1},{k:'pharmacy',l:'Pharmacy',half:1},{k:'doctor',l:'Prescribed by',half:1},
+ {k:'notes',l:'Notes',t:'textarea',h:'Allergies, warnings, where you bought it'}],
+ {type:'Pain and fever',form:'Tablets',unit:'tablets',location:'Bathroom cabinet',withinUnit:'months',...x},
+ v=>{const o={...x,...v,id:x.id||uidg()};['hq','hd','hr'].forEach(k=>delete o[k]);upsert(s.items,o);queue('health');if(cabState(o)==='expired')toast('Heads up: '+o.title+' has already expired.')},
+ x.id&&(()=>{drop(s.items,x.id);queue('health');toast('Removed '+x.title)}),x.id?'Save':'Add')}
 /* ---------- health journal ---------- */
 const isJournal=s=>s.kind==='journal';
 const MOOD=[[1,'😣','Awful'],[2,'🙁','Low'],[3,'😐','Okay'],[4,'🙂','Good'],[5,'😄','Great']];
@@ -916,7 +975,7 @@ const SEV=['Mild','Moderate','Severe'];
 const tagChip=(n,k,lv)=>`<button type="button" class="tchip" data-tn="${esc(n)}" data-k="${k}" aria-pressed="${k>0}">${esc(n)}${lv&&k>0?` <i>${esc(lv[k-1])}</i>`:''}</button>`;
 const jDays=s=>s.days&&typeof s.days==='object'?s.days:(s.days={});
 const jUsed=(s,k)=>Object.values(jDays(s)).flatMap(e=>(e[k]||[]).map(x=>x.n));
-const jMeds=s=>{const hs=S.health.sections.filter(q=>isMed(q)).flatMap(q=>q.items.map(i=>i.title).filter(Boolean));return[...new Set([...hs,...jUsed(s,'meds')])]};
+const jMeds=s=>{const hs=S.health.sections.filter(q=>isMed(q)||isCab(q)).flatMap(q=>q.items.filter(i=>!(isCab(q)&&cabExp(i)&&cabExp(i)<today())).map(i=>i.title).filter(Boolean));return[...new Set([...hs,...jUsed(s,'meds')])]};
 const jHas=e=>e&&Object.entries(e).some(([k,v])=>k!=='date'&&(Array.isArray(v)?v.length:v!==''&&v!=null&&v!==0));
 let jView=null;
 function jSum(e,full){if(!e)return'';const P=[],m=MOOD.find(x=>x[0]===e.mood),en=ENERGY.find(x=>x[0]===e.energy);
@@ -1027,6 +1086,7 @@ function remSchedule(now=Date.now(),days=35){const out=[],t0=ymd(new Date(now)),
   else if(isHabitCat(c)){for(const x of it){if(!x.remAt||(x.status&&x.status!=='Active'))continue;const ds=hbDays(x),lg=x.log||[];
    for(let d=t0;d<=t1;d=addDays(d,1)){if(x.start&&d<x.start)continue;if(!ds.includes(pd(d).getDay())||lg.includes(d))continue;add('hab:'+x.id+':'+d,atLocal(d,x.remAt),'✨ '+x.title,x.why||'Time for your habit','#t-'+t.id)}}}}
  for(const q of S.health.sections||[]){if(!isJournal(q)||!q.remAt)continue;const D=jDays(q);for(let d=t0;d<=t1;d=addDays(d,1)){if(jHas(D[d]))continue;add('jr:'+q.id+':'+d,atLocal(d,q.remAt),'📓 '+q.name,'How did today go? Take a minute to write your entry.','#health')}}
+ for(const q of S.health.sections||[]){if(!isCab(q)||q.remind===false)continue;for(const x of q.items||[]){const e=cabExp(x);if(!e)continue;for(const[d,body]of[[addDays(e,-14),'Expires in 2 weeks ('+jLong(e)+'). Time to restock?'],[e,'Expires today. Check with a pharmacist about safe disposal.']])if(d>=t0&&d<=t1)add('cab:'+x.id+':'+d,atLocal(d,remAt()),'🧰 '+x.title,body,'#health')}}
  for(const b of S.money.bills||[]){if(!b.rem)continue;for(const d of billDates(b,t0,addDays(t1,7))){if(b.paid&&b.paid[d])continue;const f=remBefore(d,b.rem);add('bill:'+b.id+':'+d,atLocal(f,remAt(b)),'💸 '+b.name+(b.amount?' · '+money(b.amount):''),(b.rem==='d0'?'Due today':'Due '+dayWord(d,f))+(b.autopay?' (autopay)':''),'#finances')}}
  for(const f of S.money.funds||[]){if(f.done)continue;const P=fundPlan(f);if(P.tgt&&P.left<=0)continue;
   if(f.rem&&f.due){const d=remBefore(f.due,f.rem);add('fund:'+f.id,atLocal(d,remAt(f)),'🎯 '+f.name,(f.rem==='d0'?'Your goal date is today':'Your goal date is '+dayWord(f.due,d))+' · '+money(P.saved)+' of '+money(P.tgt)+' saved','#finances')}
@@ -1605,12 +1665,12 @@ function jobForm(s,j){form(j.id?'Edit job':'Add a job',[
  {k:'notes',l:'Notes',t:'textarea',h:'Dress code, parking, benefits, how to request time off'}],
  j.id?{type:'Full-time',per:'hour',...j,status:jStat(j)}:{type:'Full-time',status:'Current',per:'hour',sched:[]},
  v=>{const{h1,h2,...r}=v;upsert(s.items,{...j,...r,id:j.id||uidg()});queue('work')},j.id&&(()=>{drop(s.items,j.id);queue('work');toast('Deleted '+j.title)}))}
-const HSTART=[['Health journal','📓'],['Fitness','🏃'],['Meals','🥗'],['Medications','💊'],['Appointments','🩺']];
+const HSTART=[['Health journal','📓'],['Medicine cabinet','🧰'],['Fitness','🏃'],['Meals','🥗'],['Medications','💊'],['Appointments','🩺']];
 const HHINT={fitness:'Add an activity with how long, how often, sets and reps.',meals:'Add meal plans, recipes or groceries.',medications:'Add medications or vitamins with the amount, how often and what each is for.',appointments:'Add appointments with the doctor or clinic, what it\'s for and what it costs.'};
 const hHint=s=>HHINT[String(s.name).trim().toLowerCase()]||'Nothing here yet. Add your first entry.';
 const hOn=it=>it.freq?mCnt(it)>=mDpd(it):it.repeat==='daily'?!!(it.doneOn||{})[today()]:!!it.done;
 const MFREQ=[['1d','Once a day'],['2d','Twice a day'],['3d','3 times a day'],['eod','Every other day'],['wk','Once a week'],['prn','As needed'],['other','Other (see notes)']],MKINDS=['Medication','Vitamin','Supplement','Other'];
-const isMed=s=>/medic|vitamin|supplement|pill/i.test(s.name||'');
+const isMed=s=>s.kind!=='cabinet'&&s.kind!=='journal'&&/medic|vitamin|supplement|pill/i.test(s.name||'');
 const mDpd=it=>({'1d':1,'2d':2,'3d':3})[it.freq]||1;
 const mCnt=it=>{const v=(it.doneOn||{})[today()];return v===true?mDpd(it):Number(v)||0};
 function mRow(s,it){const n=mDpd(it),c=mCnt(it),on=c>=n,fl=(MFREQ.find(f=>f[0]===it.freq)||[0,''])[1],sub=[it.amount,fl,it.time?fmtT(it.time):''].filter(Boolean).join(' · ');
@@ -1628,12 +1688,12 @@ function apptForm(s,it){form(it.id?'Edit appointment':'Add an appointment',[{k:'
 function hRow(s,it){if(isMed(s)&&it.freq)return mRow(s,it);if(isAppt(s)&&it.repeat!=='daily')return aRow(s,it);const on=hOn(it),daily=it.repeat==='daily',sub=[daily?'Every day':it.date?rel(it.date):'',it.time?fmtT(it.time):'',it.notes].filter(Boolean).join(' · '),late=!daily&&!on&&it.date&&it.date<today();
  return `<li class="item ${on?'done':''}" style="--c:var(--ac)"><button class="tick ${on?'on':''}" data-act="tog-hitem" data-s="${esc(s.id)}" data-id="${esc(it.id)}" aria-label="${on?'Mark not done':'Mark done'}">${on?'✓':''}</button><button class="it-main" data-act="edit-hitem" data-s="${esc(s.id)}" data-id="${esc(it.id)}"><span class="it-t">${esc(it.title)}</span>${sub?`<span class="it-s">${esc(sub)}</span>`:''}</button>${late?'<span class="tag late">Overdue</span>':''}</li>`}
 function vHealth(){const ss=S.health.sections,have=new Set(ss.map(s=>String(s.name).trim().toLowerCase())),left=HSTART.filter(([n])=>!have.has(n.toLowerCase()));
- const todo=ss.reduce((n,s)=>n+(isJournal(s)?0:isFit(s)?s.items.filter(it=>fDue(it)&&!fToday(s,it)):s.items.filter(it=>!hOn(it)&&(it.repeat==='daily'||(it.date&&it.date<=today())))).length,0);
- const cards=ss.map(s=>isJournal(s)?jCard(s):`<section class="card"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)} <span class="mute" style="font-weight:400">${s.items.length}</span></h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-hitem" data-s="${esc(s.id)}">+ Add</button><button class="btn ghost sm" data-act="edit-hsec" data-s="${esc(s.id)}" aria-label="Edit ${esc(s.name)} section">✎</button></div></header>${isFit(s)?fitBody(s):s.items.length?`<ul class="list">${s.items.map(it=>hRow(s,it)).join('')}</ul>`:`<p class="empty">${esc(hHint(s))}</p>`}</section>`);
+ const todo=ss.reduce((n,s)=>n+(isJournal(s)||isCab(s)?0:(isFit(s)?s.items.filter(it=>fDue(it)&&!fToday(s,it)):s.items.filter(it=>!hOn(it)&&(it.repeat==='daily'||(it.date&&it.date<=today())))).length),0);
+ const cards=ss.map(s=>isCab(s)?cabCard(s):isJournal(s)?jCard(s):`<section class="card"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)} <span class="mute" style="font-weight:400">${s.items.length}</span></h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-hitem" data-s="${esc(s.id)}">+ Add</button><button class="btn ghost sm" data-act="edit-hsec" data-s="${esc(s.id)}" aria-label="Edit ${esc(s.name)} section">✎</button></div></header>${isFit(s)?fitBody(s):s.items.length?`<ul class="list">${s.items.map(it=>hRow(s,it)).join('')}</ul>`:`<p class="empty">${esc(hHint(s))}</p>`}</section>`);
  cards.push(`<section class="card hubcard soft" style="cursor:auto"><h2>Add a section</h2><p class="mute">${left.length?'Pick one to start, or make your own for whatever you need to track.':'Make your own for anything else you need to track.'}</p><div class="acts">${left.map(([n,i])=>`<button class="btn ghost sm" data-act="add-hstart" data-n="${n}" data-i="${i}">${i} ${n}</button>`).join('')}<button class="btn ghost sm" data-act="add-hsec">+ Custom section</button></div></section>`);
  return `<div class="head"><div><h1>Health</h1><p class="mute">${ss.length?ss.length+' section'+(ss.length>1?'s':'')+' · '+todo+' to do today':'Add the sections that fit your needs'}</p></div><div class="acts"><button class="btn" data-act="add-hsec">+ Section</button></div></div><div class="grid">${cards.join('')}</div><p class="mute" style="margin-top:18px">Appointments with a set time can also go on the <a href="#calendar" style="color:var(--ac)">Calendar</a>.</p>`}
-function hSecForm(s){const J=isJournal(s);form(s.id?(J?'Edit journal':'Edit section'):'New section',[{k:'name',l:J?'Journal name':'Section name',req:1,h:J?'e.g. My health journal, Jamie’s journal':'e.g. Sleep, Therapy, Supplements'},{k:'icon',l:'Icon',half:1,h:'Optional, one emoji'},...(s.id?[]:[{k:'kind',l:'Type',t:'select',o:[['','List of items'],['journal','Day-by-day journal']],half:1}]),...(J?[{k:'remAt',l:'🔔 Remind me to write at',t:'time',half:1,h:'Daily, if you haven’t written yet. Leave blank for none'}]:[])],s,
- v=>{const o={items:[],...s,...v,id:s.id||uidg()};if(o.kind==='journal')o.days=o.days||{};else delete o.kind;upsert(S.health.sections,o);queue('health')},s.id&&(()=>{drop(S.health.sections,s.id);queue('health')}))}
+function hSecForm(s){const J=isJournal(s);if(isCab(s)&&s.remind===undefined)s.remind=true;form(s.id?(J?'Edit journal':'Edit section'):'New section',[{k:'name',l:J?'Journal name':'Section name',req:1,h:J?'e.g. My health journal, Jamie’s journal':'e.g. Sleep, Therapy, Supplements'},{k:'icon',l:'Icon',half:1,h:'Optional, one emoji'},...(s.id?[]:[{k:'kind',l:'Type',t:'select',o:[['','List of items'],['journal','Day-by-day journal'],['cabinet','Medicine cabinet']],half:1}]),...(J?[{k:'remAt',l:'🔔 Remind me to write at',t:'time',half:1,h:'Daily, if you haven’t written yet. Leave blank for none'}]:[]),...(isCab(s)?[{k:'remind',l:'🔔 Notify me 2 weeks before something expires, and on the day',t:'check'}]:[])],s,
+ v=>{const o={items:[],...s,...v,id:s.id||uidg()};if(o.kind==='journal')o.days=o.days||{};else if(o.kind!=='cabinet')delete o.kind;upsert(S.health.sections,o);queue('health')},s.id&&(()=>{drop(S.health.sections,s.id);queue('health')}))}
 const FTYPES=['Strength','Cardio','Running','Walking','Cycling','Swimming','HIIT','Yoga or stretching','Sports','Other'];
 const isFit=s=>/fitness|workout|exercise|gym|training/i.test(s.name||'');
 const fLogs=s=>Array.isArray(s.log)?s.log:(s.log=[]);
@@ -2151,7 +2211,10 @@ function vRhythmOld(){
   ${B.length?`<div class="rleg">${Object.keys(RCATS).filter(k=>tot[k]).map(k=>`<span class="tag" style="--c:${RCATS[k]};background:color-mix(in srgb,${RCATS[k]} 16%,transparent);color:inherit"><i class="rdot" style="background:${RCATS[k]}"></i>${esc(k)} · ${Math.round(tot[k]*10)/10} h</span>`).join('')}</div>`:''}
   ${!empty&&!B.length?`<button class="btn ghost sm" data-act="rhy-starter" style="justify-self:start">Add a starter week</button>`:''}</section>`;
 }
-Object.assign(A,{'wk-nav':b=>{const v=Number(b.dataset.v);wkOff=v===0?0:wkOff+v;render();scrollTo({top:0,behavior:'smooth'})},'wk-day':b=>{calSel=b.dataset.d;calM=b.dataset.d.slice(0,7);location.hash='calendar'},'rhy-new':()=>rhyForm({days:[td0()],start:'09:00',end:'10:00',cat:'Work'}),'rhy-add':b=>{const h=+b.dataset.h;rhyForm({days:[+b.dataset.day],start:minT(h*60),end:minT(Math.min(1439,h*60+60)),cat:'Other'})},'edit-rhy':b=>{const r=find(S.rhythm.blocks,b.dataset.id);r&&rhyForm(r)},
+Object.assign(A,{'cab-add':b=>{const s=find(S.health.sections,b.dataset.s);s&&cabForm(s,{})},'cab-edit':b=>{const s=find(S.health.sections,b.dataset.s),x=s&&find(s.items,b.dataset.id);x&&cabForm(s,x)},
+ 'cab-use':b=>{const s=find(S.health.sections,b.dataset.s),x=s&&find(s.items,b.dataset.id);if(!x)return;x.qty=Math.max(0,(Number(x.qty)||0)-1);queue('health');if(x.qty===0)toast(x.title+' is all used up. Time to restock?');else if(cabLow(x))toast('Running low on '+x.title+': '+x.qty+' '+(x.unit||'')+' left');render()},
+ 'cab-f':b=>{(cabView[b.dataset.s]||(cabView[b.dataset.s]={f:'all',g:'type'})).f=b.dataset.v;render()},
+ 'wk-nav':b=>{const v=Number(b.dataset.v);wkOff=v===0?0:wkOff+v;render();scrollTo({top:0,behavior:'smooth'})},'wk-day':b=>{calSel=b.dataset.d;calM=b.dataset.d.slice(0,7);location.hash='calendar'},'rhy-new':()=>rhyForm({days:[td0()],start:'09:00',end:'10:00',cat:'Work'}),'rhy-add':b=>{const h=+b.dataset.h;rhyForm({days:[+b.dataset.day],start:minT(h*60),end:minT(Math.min(1439,h*60+60)),cat:'Other'})},'edit-rhy':b=>{const r=find(S.rhythm.blocks,b.dataset.id);r&&rhyForm(r)},
  'rhy-starter':()=>{RSTART.forEach(([title,days,start,end,cat])=>S.rhythm.blocks.push({id:uidg(),title,days,start,end,cat,notes:''}));queue('rhythm');render()}});
 function td0(){return pd(today()).getDay()}
 
@@ -2484,7 +2547,7 @@ Object.assign(A,{
  'hide-wcat':b=>{const k=b.dataset.k,w=WBUILT.find(x=>x[0]===k);if(!S.work.hidden.includes(k))S.work.hidden.push(k);queue('work');toast('Removed '+(w?w[2]:'category')+' from Work. Add it back from Add a category.')},
  'show-wcat':b=>{S.work.hidden=S.work.hidden.filter(k=>k!==b.dataset.k);queue('work')},
  'add-hsec':()=>hSecForm({}),
- 'add-hstart':b=>{S.health.sections.push({id:uidg(),name:b.dataset.n,icon:b.dataset.i,items:[],...(/journal/i.test(b.dataset.n)?{kind:'journal',days:{}}:{})});queue('health')},
+ 'add-hstart':b=>{S.health.sections.push({id:uidg(),name:b.dataset.n,icon:b.dataset.i,items:[],...(/journal/i.test(b.dataset.n)?{kind:'journal',days:{}}:/cabinet/i.test(b.dataset.n)?{kind:'cabinet'}:{})});queue('health')},
  'log-fit':b=>{const s=find(S.health.sections,b.dataset.s);s&&fLogForm(s,{},b.dataset.id)},
  'edit-flog':b=>{const s=find(S.health.sections,b.dataset.s),l=s&&find(fLogs(s),b.dataset.id);l&&fLogForm(s,l)},
  'edit-hsec':b=>{const s=find(S.health.sections,b.dataset.s);s&&hSecForm(s)},
@@ -2625,6 +2688,8 @@ function slSettings(l){const own=l.owner===frUid(),T=slType(l),cur=FR.members.fi
 
 function wiForm(w){form(w.id?'Edit wish':'Add to my wishlist',[{k:'title',l:'What you’d like',req:1},{k:'price',l:'Price',half:1,h:'e.g. $25'},{k:'priority',l:'How much you want it',t:'select',fixed:1,o:[['1','⭐ Really want'],['2','Would like'],['3','Nice to have']],half:1},{k:'link',l:'Link',h:'Optional, must start with https://'},{k:'notes',l:'Notes',h:'Size, colour, where to buy…'}],{...w,priority:String(w.priority||2)},
  v=>{const row={title:v.title.slice(0,200),price:v.price||null,priority:Number(v.priority)||2,link:/^https:\/\//i.test(v.link||'')?v.link.trim():null,notes:v.notes||null};if(v.link&&!row.link)toast('Links need to start with https://');frDo(w.id?sb.from('wish_items').update(row).eq('id',w.id):sb.from('wish_items').insert({id:frId(),owner:frUid(),...row}),w.id?'Saved':'Added to your wishlist')},w.id&&(()=>frDo(sb.from('wish_items').delete().eq('id',w.id),'Removed')))}
+document.addEventListener('change',e=>{const g=e.target.closest&&e.target.closest('[data-cabg]');if(g){(cabView[g.dataset.cabg]||(cabView[g.dataset.cabg]={f:'all',g:'type'})).g=g.value;render()}});
+let cabQT=null;document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('[data-cabq]');if(!q)return;const id=q.dataset.cabq;(cabView[id]||(cabView[id]={f:'all',g:'type'})).q=q.value;clearTimeout(cabQT);cabQT=setTimeout(()=>{render();const n=document.querySelector('[data-cabq="'+id+'"]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)});
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-sladd]');if(i&&e.key==='Enter'){e.preventDefault();slAdd(i.dataset.sladd)}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.frl)FR.open[d.dataset.frl]=d.open},true);
 Object.assign(A,{'go-friends':()=>{location.hash='friends'},'fr-reload':()=>frLoad(true),'fr-add':()=>frAddForm(''),
