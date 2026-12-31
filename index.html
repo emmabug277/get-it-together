@@ -165,6 +165,21 @@ body.dragging .wkday.dz-ok{outline:2px dashed color-mix(in srgb,var(--ac,#7c5cff
 .cabuse{flex:none;padding:3px 9px!important;min-height:0!important;font-weight:800}
 @media (max-width:600px){.cabstats{grid-template-columns:repeat(2,minmax(0,1fr))}.cabi{flex-wrap:wrap}.cabi .it-main{flex:1 1 60%}}
 
+
+/* voice acting tracker */
+.votrack{grid-column:1/-1;max-width:none}
+.votrack.vomin{padding-block:12px}.votrack.vomin header{margin:0}
+.vostats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.vostats>div{background:color-mix(in srgb,var(--ac) 7%,var(--paper));border:1px solid color-mix(in srgb,var(--ac) 14%,transparent);border-radius:14px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.vostats b{font-size:20px;font-weight:800;letter-spacing:-.01em}.vostats b small{font-size:13px;color:var(--mute);font-weight:700}
+.vostats span{font-size:12px;color:var(--mute);font-weight:600}
+.vostats .bar{display:block;height:5px;border-radius:9px;background:color-mix(in srgb,var(--ac) 15%,transparent);overflow:hidden;margin-top:4px}.vostats .bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
+.vosubs{margin:0 0 12px}
+.vorow .tag.vost{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.vorow .it-s.late{color:#dc2626;font-weight:700}
+.vorow .jtop>.tick{align-self:flex-start;margin-top:2px}
+.vopast{margin-top:10px}.vopast summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:14px;padding:6px 2px}
+@media (max-width:700px){.vostats{grid-template-columns:repeat(2,minmax(0,1fr))}.vostats b{font-size:18px}}
 /* custom tab sub tabs */
 .tsubcal:empty{display:none}.tsubcal{margin-bottom:14px}.hubgrid.tsubcal{grid-template-columns:minmax(0,1fr)!important}.tsubcal>.card{grid-column:1/-1;max-width:none}
 .tsubs{margin:0 0 14px;flex-wrap:wrap;gap:6px}
@@ -1246,6 +1261,7 @@ function labelForm(l){const kind=!!l.kind;form(l.id?'Edit label':'New label',[{k
 function eachDay(from,to,fn){for(let d=from;d<=to;d=addDays(d,1))fn(d)}
 function tabItems(k,from,to){const out=[],inR=d=>d&&d>=from&&d<=to,add=(src,sid,iid,date,title,sub,time,done)=>{if(inR(date))out.push({date,time:time||'',title,sub:sub||'',id:[src,sid,iid].join('|'),done:!!done})};
  if(k==='work')for(const s of S.work.sections){if(isJobs(s)){for(const j of s.items){if(jStat(j)==='Past')continue;add('work',s.id,j.id,j.start,'Start: '+j.title,j.employer||'');eachDay(from,to,d=>{if(j.start&&d<j.start||j.end&&d>j.end)return;const r=(j.sched||[]).find(x=>x.day===pd(d).getDay());if(r)add('work',s.id,j.id,d,j.title+(j.employer?' at '+j.employer:''),'Shift'+(r.end?' until '+fmtT(r.end):''),r.start)})}}else for(const x of s.items)add('work',s.id,x.id,x.date,x.title,s.name,x.time,x.done)}
+ if(k==='work')voCal(add,from,to);
  if(k==='hobbies')for(const s of S.hobbies.sections)for(const x of s.items)add('hobbies',s.id,x.id,x.date,x.title,s.name,x.time,hbDone(x));
  if(k==='health')for(const s of S.health.sections)for(const x of s.items)if(x.repeat!=='daily')add('health',s.id,x.id,x.date,x.title,s.name,x.time,x.done);
  if(k==='education')for(const s of S.education.sections)for(const x of s.items){const dn=eDone(s,x),E=(d,t,sub,tm)=>add('education',s.id,x.id,d,t,sub||s.name,tm,dn);
@@ -1256,6 +1272,7 @@ function tabItems(k,from,to){const out=[],inR=d=>d&&d>=from&&d<=to,add=(src,sid,
  return out}
 function openTabItem(id){const[src,sid,iid]=id.split('|');
  if(src==='work'){const s=find(S.work.sections,sid),x=s&&find(s.items,iid);if(x)return wItemForm(s,x)}
+ if(src==='wvo'){const[oid,k,i]=iid.split('~'),[,x]=voFind(oid),it=x&&VOS[k]&&voD(x)[k].find(y=>y.id===i);if(it){voSub[oid]=k;return voForm(x,k,it)}}
  if(src==='hobbies'){const s=find(S.hobbies.sections,sid),x=s&&find(s.items,iid);if(x)return hbItemForm(s,x)}
  if(src==='health'){const s=find(S.health.sections,sid),x=s&&find(s.items,iid);if(x)return hItemForm(s,x)}
  if(src==='education'){const s=find(S.education.sections,sid),x=s&&find(s.items,iid);if(x)return eItemForm(s,x)}
@@ -1627,7 +1644,8 @@ const L=a=>(a||[]).length;
 function vWork(){
  const W=S.work,hid=W.hidden,bl={calendar:['Meetings and deadlines','#calendar']};
  const built=WBUILT.filter(([k])=>!hid.includes(k)).map(([k,i,n])=>`<section class="card hubcard" style="cursor:auto"><header><span class="ico">${i}</span><button class="btn ghost sm" data-act="hide-wcat" data-k="${k}" aria-label="Remove ${n} from Work" title="Remove from Work">✕</button></header><h2>${n}</h2><p class="mute">${bl[k][0]}</p><a class="go" href="${bl[k][1]}" style="text-decoration:none">Open →</a></section>`);
- const cust=W.sections.map(s=>isResume(s)?resCard(s):isJobs(s)?jobsCard(s):`<section class="card"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)} <span class="mute" style="font-weight:400">${s.items.length}</span></h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-witem" data-s="${esc(s.id)}">+ Add</button><button class="btn ghost sm" data-act="edit-wsec" data-s="${esc(s.id)}" aria-label="Edit ${esc(s.name)} category" title="Rename or delete">✎</button></div></header>${s.items.length?`<ul class="list">${s.items.map(it=>wRow(s,it)).join('')}</ul>`:'<p class="empty">Nothing here yet. Add your first entry.</p>'}</section>`);
+ const cust=W.sections.map(s=>(isResume(s)?resCard(s):isJobs(s)?jobsCard(s):wListCard(s))+(isResume(s)?'':(s.items||[]).filter(voOn).map(x=>voCard(s,x)).join('')));
+ function wListCard(s){return `<section class="card"><header><h2>${s.icon?esc(s.icon)+' ':''}${esc(s.name)} <span class="mute" style="font-weight:400">${s.items.length}</span></h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-witem" data-s="${esc(s.id)}">+ Add</button><button class="btn ghost sm" data-act="edit-wsec" data-s="${esc(s.id)}" aria-label="Edit ${esc(s.name)} category" title="Rename or delete">✎</button></div></header>${s.items.length?`<ul class="list">${s.items.map(it=>wRow(s,it)).join('')}</ul>`:'<p class="empty">Nothing here yet. Add your first entry.</p>'}</section>`}
  const back=WBUILT.filter(([k])=>hid.includes(k)),n=WBUILT.length-back.length+W.sections.length;
  const add=`<section class="card hubcard soft" style="cursor:auto"><h2>Add a category</h2><p class="mute">Track your jobs with their schedules and contacts, or make a list for clients, meetings, goals, time off or anything else.</p><div class="acts">${W.sections.some(isJobs)?'':'<button class="btn ghost sm" data-act="add-wjobs">👔 Jobs</button>'}<button class="btn ghost sm" data-act="add-wres">📄 ${W.sections.some(isResume)?'Another resume':'Resume'}</button>${back.map(([k,i,nm])=>`<button class="btn ghost sm" data-act="show-wcat" data-k="${k}">${i} ${nm}</button>`).join('')}<button class="btn ghost sm" data-act="add-wsec">+ Custom category</button></div></section>`;
  const cj=W.sections.filter(isJobs).reduce((a,s)=>a+s.items.filter(j=>jStat(j)==='Current').length,0),tw=W.sections.filter(isJobs).flatMap(s=>s.items.filter(j=>jStat(j)==='Current'&&jToday(j)));
@@ -1637,7 +1655,7 @@ function wRow(s,it){const on=!!it.done,late=!on&&it.date&&it.date<today(),sub=[i
  return `<li class="item ${on?'done':''}" style="--c:var(--ac)"><button class="tick ${on?'on':''}" data-act="tog-witem" data-s="${esc(s.id)}" data-id="${esc(it.id)}" aria-label="${on?'Mark not done':'Mark done'}">${on?'✓':''}</button><button class="it-main" data-act="edit-witem" data-s="${esc(s.id)}" data-id="${esc(it.id)}"><span class="it-t">${esc(it.title)}</span>${sub?`<span class="it-s">${esc(sub)}</span>`:''}</button>${late?'<span class="tag late">Overdue</span>':''}</li>`}
 function wSecForm(s){form(s.id?'Edit category':'New category',[{k:'name',l:'Category name',req:1,h:'e.g. Jobs, Clients, Meetings, Goals'},{k:'icon',l:'Icon',half:1,h:'Optional, one emoji'},{k:'kind',l:'What goes in it',t:'select',o:[['list','A simple list: tasks, dates and notes'],['jobs','Jobs: employer, schedule, pay and contacts']]}],{...s,kind:isJobs(s)?'jobs':'list'},
  v=>{upsert(S.work.sections,{items:[],...s,...v,id:s.id||uidg()});queue('work')},s.id&&(()=>{const c=s.items.length;drop(S.work.sections,s.id);queue('work');toast('Deleted '+s.name+(c?' and its '+c+' entr'+(c>1?'ies':'y'):''))}))}
-function wItemForm(s,it){if(isJobs(s))return jobForm(s,it);form(it.id?'Edit entry':'Add to '+s.name,[{k:'title',l:'What',req:1},{k:'date',l:'Date',t:'date',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'notes',l:'Notes',t:'textarea'},{k:'done',l:'Done',t:'check'}],it,
+function wItemForm(s,it){if(isJobs(s))return jobForm(s,it);form(it.id?'Edit entry':'Add to '+s.name,[{k:'title',l:'What',req:1},{k:'date',l:'Date',t:'date',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'notes',l:'Notes',t:'textarea'},{k:'done',l:'Done',t:'check'},{k:'voTrack',l:'🎙️ Voice acting tracker: auditions, projects, training, coaching, demos and contacts',t:'check'}],{...it,voTrack:voOn(it)},
  v=>{upsert(s.items,{...it,...v,id:it.id||uidg()});queue('work')},it.id&&(()=>{drop(s.items,it.id);queue('work')}))}
 
 /* ---------- work: jobs ---------- */
@@ -1676,8 +1694,9 @@ function jobForm(s,j){form(j.id?'Edit job':'Add a job',[
  {k:'phone',l:'Work phone',t:'tel',half:1},{k:'email',l:'Work email',t:'email',half:1},
  {k:'manager',l:'Manager or supervisor',half:1},{k:'mphone',l:'Manager\'s phone',t:'tel',half:1},
  {k:'empId',l:'Employee ID or badge number',half:1,h:'Optional'},{k:'website',l:'Website or work portal',half:1,h:'Optional'},
- {k:'notes',l:'Notes',t:'textarea',h:'Dress code, parking, benefits, how to request time off'}],
- j.id?{type:'Full-time',per:'hour',...j,status:jStat(j)}:{type:'Full-time',status:'Current',per:'hour',sched:[]},
+ {k:'notes',l:'Notes',t:'textarea',h:'Dress code, parking, benefits, how to request time off'},
+ {k:'voTrack',l:'🎙️ Voice acting tracker: auditions, projects, training, coaching, demos and contacts',t:'check'}],
+ j.id?{type:'Full-time',per:'hour',...j,status:jStat(j),voTrack:voOn(j)}:{type:'Full-time',status:'Current',per:'hour',sched:[]},
  v=>{const{h1,h2,...r}=v;upsert(s.items,{...j,...r,id:j.id||uidg()});queue('work')},j.id&&(()=>{drop(s.items,j.id);queue('work');toast('Deleted '+j.title)}))}
 const HSTART=[['Health journal','📓'],['Medicine cabinet','🧰'],['Fitness','🏃'],['Meals','🥗'],['Medications','💊'],['Appointments','🩺']];
 const HHINT={fitness:'Add an activity with how long, how often, sets and reps.',meals:'Add meal plans, recipes or groceries.',medications:'Add medications or vitamins with the amount, how often and what each is for.',appointments:'Add appointments with the doctor or clinic, what it\'s for and what it costs.'};
@@ -2297,6 +2316,108 @@ Object.assign(A,{'rw-adjust':()=>rwAdjust(),'rw-reset':()=>rwReset(),'add-wres':
  'res-basic':b=>{const s=find(S.work.sections,b.dataset.s);s&&resBasic(s)},'res-exp':b=>{const s=find(S.work.sections,b.dataset.s);s&&resExp(s,b.dataset.id?find(rR(s).exp,b.dataset.id)||{}:{})},'res-edu':b=>{const s=find(S.work.sections,b.dataset.s);s&&resEdu(s,b.dataset.id?find(rR(s).edu,b.dataset.id)||{}:{})},'res-skills':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSkills(s)},'res-sec':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSecItem(s,b.dataset.id?find(rR(s).secs,b.dataset.id)||{}:{})},'res-import':b=>{const s=find(S.work.sections,b.dataset.s);s&&resImport(s)},'res-tpl':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.tpl=b.dataset.v;delete rR(s).style.font;queue('work');render()}},'res-col':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.color=b.dataset.v;queue('work');render()}},
  'res-pdf':b=>{const s=find(S.work.sections,b.dataset.s);if(s)dlBlob(resPDF(s),resFile(s,'pdf'))},'res-docx':b=>{const s=find(S.work.sections,b.dataset.s);if(s)dlBlob(resDOCX(s),resFile(s,'docx'))},
  'jr-day':b=>{const t=today(),d=b.dataset.d>t?t:b.dataset.d;jView={s:b.dataset.s,d};render()},'jr-edit':b=>{const q=find(S.health.sections,b.dataset.s);q&&jForm(q,b.dataset.d||today())},'jr-copy':b=>{const q=find(S.health.sections,b.dataset.s);if(!q)return;const txt=jText(q);form('Copy your journal',[{k:'txt',l:'Last 30 days',t:'textarea',h:'Paste it into a message, email or notes app, or show it at an appointment.'}],{txt},async v=>{try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Select the text and copy it')}},null,'Copy')},notif:()=>notifDialog(),'add-eclass':b=>{let q=b.dataset.s&&find(S.education.sections,b.dataset.s);if(!q){q=S.education.sections.find(z=>z.kind==='classes');if(!q){q={id:uidg(),name:'Classes',icon:'📘',kind:'classes',items:[]};S.education.sections.push(q);queue('education')}}eItemForm(q,{school:b.dataset.school})}});
+/* ---------- work: voice acting tracker ---------- */
+const VO_TYPES=['Animation','Video game','Commercial','Audiobook','Narration','E-learning','Corporate','Promo or trailer','Podcast','Dubbing or ADR','Radio','Phone or IVR','Other'];
+const VO_SRC=['Backstage','Casting Call Club','Voice123','Voices.com','Agent','Direct from client','Referral','Other'];
+const VO_AST=['To do','Submitted','Callback','Shortlisted','Booked','Not booked','No response'];
+const VO_PST=['Booked','Scheduled','Recording','Delivered','Pickups','Released','Paid'];
+const VO_TK=['Class','Workshop','Online course','Webinar','Book','Practice session','Conference','Other'];
+const VO_TST=['Planned','In progress','Completed'];
+const VO_FOC=['Character','Animation','Video game','Commercial','Narration','Audiobook','Audition technique','Demo prep','Vocal health','Accent or dialect','Singing','Improv','Other'];
+const VO_DK=['Commercial','Animation','Character','Video game','Narration','Audiobook','E-learning','Promo','Other'];
+const VO_DST=['Planning','Writing scripts','Recording','Editing','Finished'];
+const VO_CK=['Agent','Manager','Casting director','Client','Producer or director','Studio','Coach','Other'];
+const voOpenA=x=>['To do','Submitted','Callback','Shortlisted'].includes(x.status||'To do');
+const voNum=v=>Number(v)>0?Number(v):0;
+const voRel=d=>{const r=rel(d);return /^(Today|Tomorrow|Yesterday)/.test(r)?r.toLowerCase():r};
+const VOS={
+ aud:{n:'Auditions',i:'🎤',one:'audition',add:'+ Audition',empty:'Log every audition you send so you can see what books and follow up on time.',
+  f:()=>[{k:'role',l:'Role or character',req:1,half:1,h:'e.g. Narrator, Villain #2'},{k:'project',l:'Project',half:1,h:'e.g. Indie game, Spring promo'},{k:'type',l:'Type',t:'select',o:VO_TYPES,half:1},{k:'source',l:'Where you found it',t:'select',o:VO_SRC,half:1},{k:'status',l:'Status',t:'select',o:VO_AST,half:1},{k:'due',l:'Due by',t:'date',half:1},{k:'sent',l:'Submitted on',t:'date',half:1},{k:'cb',l:'Callback date',t:'date',half:1},{k:'who',l:'Casting director or client',half:1},{k:'rate',l:'Rate or pay',half:1,h:'e.g. $250, $50 per finished hour'},{k:'link',l:'Link to the listing',t:'url'},{k:'notes',l:'Notes',t:'textarea',h:'Specs, direction, how you read it'}],
+  d:()=>({status:'To do',type:'Animation'}),done:x=>!voOpenA(x)&&!(x.status==='Booked'&&!x.proj),
+  title:x=>x.role,sub:x=>x.project,
+  meta:x=>[x.type,x.source,x.who,x.rate].filter(Boolean).join(' · '),
+  when:x=>x.status==='Callback'&&x.cb?['Callback '+voRel(x.cb),x.cb<today()]:(x.status||'To do')==='To do'&&x.due?['Due '+voRel(x.due),x.due<today()]:x.sent?['Sent '+voRel(x.sent),false]:null,
+  sort:(a,b)=>(a.due||a.sent||'9').localeCompare(b.due||b.sent||'9')},
+ proj:{n:'Projects',i:'🎬',one:'project',add:'+ Project',empty:'Booked work goes here: record dates, delivery, release and pay.',
+  f:()=>[{k:'title',l:'Project',req:1,half:1},{k:'role',l:'Role',half:1},{k:'client',l:'Client or studio',half:1},{k:'type',l:'Type',t:'select',o:VO_TYPES,half:1},{k:'status',l:'Status',t:'select',o:VO_PST,half:1},{k:'rec',l:'Record date',t:'date',half:1},{k:'recT',l:'Record time',t:'time',half:1},{k:'due',l:'Due to client',t:'date',half:1},{k:'release',l:'Release date',t:'date',half:1},{k:'pay',l:'Pay ($)',t:'number',half:1},{k:'paid',l:'Paid',t:'check'},{k:'link',l:'Link',t:'url',h:'Script, session link or where it’s released'},{k:'notes',l:'Notes',t:'textarea',h:'Direction, pickups, invoice number'}],
+  d:()=>({status:'Booked'}),done:x=>x.status==='Paid'||(!!x.paid&&['Delivered','Released'].includes(x.status)),
+  title:x=>x.title,sub:x=>[x.role,x.client].filter(Boolean).join(' for '),
+  meta:x=>[x.type,voNum(x.pay)?money(x.pay)+(x.paid?' paid':' due'):''].filter(Boolean).join(' · '),
+  when:x=>{const t=today();if(x.rec&&x.rec>=t&&!['Delivered','Released','Paid'].includes(x.status))return['Record '+voRel(x.rec)+(x.recT?' '+fmtT(x.recT):''),false];if(x.due&&!['Delivered','Released','Paid'].includes(x.status))return['Due '+voRel(x.due),x.due<t];if(x.release&&x.release>=t)return['Releases '+voRel(x.release),false];return null},
+  sort:(a,b)=>(a.rec||a.due||'9').localeCompare(b.rec||b.due||'9')},
+ train:{n:'Training',i:'📚',one:'class or workshop',add:'+ Training',empty:'Classes, workshops, courses, books and practice you do to grow.',
+  f:()=>[{k:'title',l:'What',req:1,h:'e.g. Animation intensive, Intro to audiobooks'},{k:'kind',l:'Kind',t:'select',o:VO_TK,half:1},{k:'status',l:'Status',t:'select',o:VO_TST,half:1},{k:'who',l:'Teacher or provider',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'start',l:'Starts (or date)',t:'date',half:1},{k:'end',l:'Ends',t:'date',half:1},{k:'cost',l:'Cost ($)',t:'number',half:1},{k:'link',l:'Link',t:'url',half:1},{k:'notes',l:'Notes and takeaways',t:'textarea'}],
+  d:()=>({status:'Planned',kind:'Class'}),done:x=>x.status==='Completed',
+  title:x=>x.title,sub:x=>x.who,
+  meta:x=>[x.kind,voNum(x.cost)?money(x.cost):''].filter(Boolean).join(' · '),
+  when:x=>x.start&&x.start>=today()?['Starts '+voRel(x.start)+(x.time?' '+fmtT(x.time):''),false]:x.end&&x.end>=today()?['Ends '+voRel(x.end),false]:null,
+  sort:(a,b)=>(a.start||'9').localeCompare(b.start||'9')},
+ coach:{n:'Coaching',i:'🗣️',one:'coaching session',add:'+ Session',empty:'Vocal coaching sessions, what you worked on and your homework.',
+  f:()=>[{k:'coach',l:'Coach',req:1,half:1},{k:'focus',l:'Focus',t:'select',o:VO_FOC,half:1},{k:'date',l:'Date',t:'date',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'cost',l:'Cost ($)',t:'number',half:1},{k:'link',l:'Meeting link',t:'url',half:1},{k:'notes',l:'Takeaways and homework',t:'textarea'},{k:'done',l:'Session happened',t:'check'}],
+  d:()=>({focus:'Character',date:today()}),done:x=>!!x.done,tick:1,
+  title:x=>x.focus?x.focus+' with '+x.coach:x.coach,sub:()=>'',
+  meta:x=>[voNum(x.cost)?money(x.cost):'',x.notes].filter(Boolean).join(' · '),
+  when:x=>x.date&&!x.done?[voRel(x.date)+(x.time?' '+fmtT(x.time):''),false]:x.date?[fmtD(x.date),false]:null,
+  sort:(a,b)=>(a.date||'9').localeCompare(b.date||'9')},
+ demo:{n:'Demos',i:'💿',one:'demo or reel',add:'+ Demo',empty:'Your demo reels: what’s planned, in progress and finished.',
+  f:()=>[{k:'title',l:'Demo or reel',req:1,half:1,h:'e.g. Commercial demo 2027'},{k:'kind',l:'Kind',t:'select',o:VO_DK,half:1},{k:'status',l:'Status',t:'select',o:VO_DST,half:1},{k:'who',l:'Producer',half:1},{k:'due',l:'Target or finished date',t:'date',half:1},{k:'cost',l:'Cost ($)',t:'number',half:1},{k:'link',l:'Link to the demo',t:'url'},{k:'notes',l:'Notes',t:'textarea',h:'Scripts, spots, feedback'}],
+  d:()=>({status:'Planning',kind:'Commercial'}),done:x=>x.status==='Finished',
+  title:x=>x.title,sub:x=>x.who?'with '+x.who:'',
+  meta:x=>[x.kind,voNum(x.cost)?money(x.cost):''].filter(Boolean).join(' · '),
+  when:x=>x.due&&x.status!=='Finished'?['Target '+voRel(x.due),x.due<today()]:null,
+  sort:(a,b)=>(a.due||'9').localeCompare(b.due||'9')},
+ who:{n:'Contacts',i:'📇',one:'contact',add:'+ Contact',empty:'Agents, casting directors, clients and studios you work with.',
+  f:()=>[{k:'name',l:'Name',req:1,half:1},{k:'role',l:'Role',t:'select',o:VO_CK,half:1},{k:'company',l:'Company',half:1},{k:'last',l:'Last contacted',t:'date',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'phone',l:'Phone',t:'tel',half:1},{k:'link',l:'Website',t:'url'},{k:'notes',l:'Notes',t:'textarea'}],
+  d:()=>({role:'Casting director'}),done:()=>false,
+  title:x=>x.name,sub:x=>[x.role,x.company].filter(Boolean).join(' at '),
+  meta:x=>[x.email,x.phone].filter(Boolean).join(' · '),
+  when:x=>x.last?['Last contact '+voRel(x.last),false]:null,
+  sort:(a,b)=>String(a.name).localeCompare(String(b.name))}};
+const VOK=Object.keys(VOS);
+const voAuto=x=>/voice|\bv\.?o\.?\b|narrat|dubb|audiobook/i.test((x.title||'')+' '+(x.employer||''));
+const voOn=x=>x.voTrack===true||(x.voTrack!==false&&voAuto(x));
+const voD=x=>{if(!x.vo||typeof x.vo!=='object')x.vo={};VOK.forEach(k=>{if(!Array.isArray(x.vo[k]))x.vo[k]=[]});return x.vo};
+function voFind(oid){for(const s of S.work.sections)for(const x of s.items||[])if(x.id===oid)return[s,x];return[]}
+const voSub={};
+function voWeek(){const t=today(),d=pd(t).getDay(),m=addDays(t,-((d+6)%7));return[m,addDays(m,6)]}
+function voStats(x){const v=voD(x),y=today().slice(0,4),[w0,w1]=voWeek(),sentD=a=>a.sent||(a.status&&a.status!=='To do'?a.due||'':'');
+ const wk=v.aud.filter(a=>{const d=sentD(a);return d&&d>=w0&&d<=w1}).length,dec=v.aud.filter(a=>['Booked','Not booked','No response'].includes(a.status)),bk=dec.filter(a=>a.status==='Booked').length;
+ const earned=v.proj.filter(p=>p.paid||p.status==='Paid').filter(p=>String(p.paidOn||p.release||p.due||p.rec||'').slice(0,4)===y||!(p.paidOn||p.release||p.due||p.rec)).reduce((a,p)=>a+voNum(p.pay),0);
+ const owed=v.proj.filter(p=>!p.paid&&p.status!=='Paid').reduce((a,p)=>a+voNum(p.pay),0);
+ const spent=[...v.train.filter(t=>String(t.start||'').slice(0,4)===y),...v.coach.filter(c=>String(c.date||'').slice(0,4)===y),...v.demo.filter(d=>String(d.due||'').slice(0,4)===y)].reduce((a,c)=>a+voNum(c.cost),0);
+ return{wk,rate:dec.length?Math.round(bk/dec.length*100):null,bk,dec:dec.length,earned,owed,spent}}
+function voRow(x,k,it){const T=VOS[k],dn=T.done(it),w=T.when(it),O=esc(x.id),I=esc(it.id),st=it.status||'',sub=T.sub(it),meta=T.meta(it);
+ const quick=k==='aud'&&(st||'To do')==='To do'?`<button class="btn sm chdone" data-act="vo-st" data-o="${O}" data-k="aud" data-id="${I}" data-v="Submitted">✓ Sent</button>`
+  :k==='aud'&&st==='Booked'&&!it.proj?`<button class="btn sm chdone" data-act="vo-book" data-o="${O}" data-id="${I}">🎬 Add as project</button>`
+  :k==='proj'&&!dn&&voNum(it.pay)&&!it.paid&&['Delivered','Released'].includes(st)?`<button class="btn sm chdone" data-act="vo-paid" data-o="${O}" data-id="${I}">💵 Paid</button>`
+  :k==='train'&&!dn?`<button class="btn sm chdone" data-act="vo-st" data-o="${O}" data-k="train" data-id="${I}" data-v="Completed">✓ Completed</button>`:'';
+ return `<li class="job vorow" data-st="${dn?'Past':''}" data-vk="${k}" style="--c:${VOC[st]||'var(--ac)'}"><div class="jtop">${T.tick?`<button class="tick ${it.done?'on':''}" data-act="vo-tog" data-o="${O}" data-k="${k}" data-id="${I}" aria-label="${it.done?'Mark not done':'Mark done'}">${it.done?'✓':''}</button>`:''}<button class="it-main" data-act="vo-edit" data-o="${O}" data-k="${k}" data-id="${I}" aria-label="Edit ${esc(T.title(it)||T.one)}"><span class="it-t">${esc(T.title(it)||'Untitled')}${sub?` <span class="mute" style="font-weight:400">${esc(sub)}</span>`:''}</span>${meta?`<span class="it-s">${esc(meta)}</span>`:''}${w?`<span class="it-s${w[1]&&!dn?' late':''}">${w[1]&&!dn?'⚠️ ':''}${esc(w[0])}</span>`:''}</button><div class="jtags">${st?`<span class="tag vost">${esc(st)}</span>`:''}${quick}${it.link&&/^https?:\/\//i.test(it.link)?`<a class="btn ghost sm" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Open link">🔗</a>`:''}</div></div></li>`}
+const VOC={'To do':'#f59e0b','Submitted':'#3b82f6','Callback':'#8b5cf6','Shortlisted':'#a855f7','Booked':'#10b981','Not booked':'#94a3b8','No response':'#94a3b8','Scheduled':'#3b82f6','Recording':'#f97316','Delivered':'#06b6d4','Pickups':'#f59e0b','Released':'#8b5cf6','Paid':'#10b981','Planned':'#3b82f6','In progress':'#f97316','Completed':'#10b981','Planning':'#94a3b8','Writing scripts':'#3b82f6','Editing':'#06b6d4','Finished':'#10b981'};
+function voCard(s,x){const v=voD(x),O=esc(x.id),k=VOK.includes(voSub[x.id])?voSub[x.id]:'aud',T=VOS[k],st=voStats(x),goal=voNum(x.voGoal),name=x.employer?x.title+' · '+x.employer:x.title;
+ const cnt=kk=>kk==='who'?0:v[kk].filter(i=>!VOS[kk].done(i)).length;
+ if(x.voHide)return `<section class="card votrack vomin"><header><h2>🎙️ ${esc(name)}</h2><button class="btn ghost sm" data-act="vo-hide" data-o="${O}">Show tracker</button></header></section>`;
+ const its=v[k].slice().sort(T.sort),op=its.filter(i=>!T.done(i)),dn=its.filter(i=>T.done(i)).reverse();
+ const tiles=`<div class="vostats"><div><b>${st.wk}${goal?`<small> / ${goal}</small>`:''}</b><span>Auditions this week</span>${goal?`<i class="bar"><i style="width:${Math.min(100,Math.round(st.wk/goal*100))}%"></i></i>`:''}</div><div><b>${st.rate==null?'—':st.rate+'%'}</b><span>Booking rate${st.dec?` (${st.bk} of ${st.dec})`:''}</span></div><div><b>${money(st.earned)}</b><span>Earned this year${st.owed?` · ${money(st.owed)} owed`:''}</span></div><div><b>${money(st.spent)}</b><span>Spent on training and coaching this year</span></div></div>`;
+ const pills=VOK.map(kk=>`<button data-act="vo-sub" data-o="${O}" data-s="${kk}" aria-pressed="${kk===k}">${VOS[kk].i} ${VOS[kk].n}${cnt(kk)?`<span class="tsn">${cnt(kk)}</span>`:''}</button>`).join('');
+ const body=its.length?`${op.length?`<ul class="list jlist">${op.map(i=>voRow(x,k,i)).join('')}</ul>`:`<p class="empty">Nothing open right now.</p>`}${dn.length?`<details class="vopast"${op.length?'':' open'}><summary>${k==='aud'?'Past auditions':k==='coach'?'Past sessions':'Done'} (${dn.length})</summary><ul class="list jlist">${dn.map(i=>voRow(x,k,i)).join('')}</ul></details>`:''}`:`<p class="empty">${esc(T.empty)}</p>`;
+ return `<section class="card votrack" aria-label="Voice acting tracker for ${esc(x.title)}"><header><h2>🎙️ ${esc(name)} <span class="mute" style="font-weight:400">tracker</span></h2><div class="acts" style="flex:none;gap:6px"><button class="btn sm" data-act="vo-add" data-o="${O}" data-k="${k}">${esc(T.add)}</button><button class="btn ghost sm" data-act="vo-goal" data-o="${O}" title="Weekly audition goal" aria-label="Set a weekly audition goal">🎯</button><button class="btn ghost sm" data-act="vo-hide" data-o="${O}" title="Hide tracker" aria-label="Hide tracker">–</button></div></header>${tiles}<div class="sub stk tsubs vosubs" role="tablist" aria-label="Tracker sections">${pills}</div>${body}</section>`}
+function voForm(x,k,it){const T=VOS[k],isNew=!it.id;form((isNew?'Add ':'Edit ')+T.one,T.f(),isNew?{...T.d(),...it}:it,v=>{const L=voD(x)[k],was=it.paid;const o={...it,...v,id:it.id||uidg()};if(k==='proj'&&o.paid&&!was&&!o.paidOn)o.paidOn=today();if(k==='aud'&&o.status!=='To do'&&!o.sent&&(it.status||'To do')==='To do')o.sent=today();upsert(L,o);voSub[x.id]=k;queue('work')},!isNew&&(()=>{drop(voD(x)[k],it.id);queue('work');toast('Deleted')}))}
+Object.assign(A,{
+ 'vo-sub':b=>{voSub[b.dataset.o]=b.dataset.s;render()},
+ 'vo-add':b=>{const[,x]=voFind(b.dataset.o);x&&voForm(x,b.dataset.k,{})},
+ 'vo-edit':b=>{const[,x]=voFind(b.dataset.o);const it=x&&voD(x)[b.dataset.k].find(i=>i.id===b.dataset.id);it&&voForm(x,b.dataset.k,it)},
+ 'vo-st':b=>{const[,x]=voFind(b.dataset.o);const it=x&&voD(x)[b.dataset.k].find(i=>i.id===b.dataset.id);if(!it)return;it.status=b.dataset.v;if(b.dataset.k==='aud'&&!it.sent)it.sent=today();queue('work');toast(b.dataset.k==='aud'?'Marked as submitted. Good luck!':'Marked completed')},
+ 'vo-tog':b=>{const[,x]=voFind(b.dataset.o);const it=x&&voD(x)[b.dataset.k].find(i=>i.id===b.dataset.id);if(!it)return;it.done=!it.done;queue('work')},
+ 'vo-paid':b=>{const[,x]=voFind(b.dataset.o);const it=x&&voD(x).proj.find(i=>i.id===b.dataset.id);if(!it)return;it.paid=true;it.paidOn=today();it.status='Paid';queue('work');toast('Marked paid: '+money(it.pay))},
+ 'vo-book':b=>{const[,x]=voFind(b.dataset.o);const a=x&&voD(x).aud.find(i=>i.id===b.dataset.id);if(!a)return;const p={id:uidg(),title:a.project||a.role,role:a.project?a.role:'',client:a.who||'',type:a.type||'',status:'Booked',pay:Number(String(a.rate||'').replace(/[^\d.]/g,''))||'',link:a.link||'',notes:a.notes||''};voD(x).proj.push(p);a.proj=p.id;voSub[x.id]='proj';queue('work');toast('Congrats on booking it! Added to Projects.');voForm(x,'proj',p)},
+ 'vo-hide':b=>{const[,x]=voFind(b.dataset.o);if(!x)return;x.voHide=!x.voHide;queue('work')},
+ 'vo-goal':b=>{const[,x]=voFind(b.dataset.o);x&&form('Weekly audition goal',[{k:'voGoal',l:'Auditions to send each week',t:'number',h:'Leave blank for no goal. The week runs Monday to Sunday.'}],{voGoal:x.voGoal||''},v=>{x.voGoal=v.voGoal;queue('work')})}});
+function voCal(add,from,to){for(const s of S.work.sections){if(isResume(s))continue;for(const x of s.items||[]){if(!voOn(x)||!x.vo)continue;const v=voD(x),id=(k,i)=>x.id+'~'+k+'~'+i.id;
+ for(const a of v.aud){if(voOpenA(a)&&(a.status||'To do')==='To do')add('wvo',s.id,id('aud',a),a.due,'Audition due: '+a.role,a.project||'Voice acting');if(a.status==='Callback')add('wvo',s.id,id('aud',a),a.cb,'Callback: '+a.role,a.project||'Voice acting')}
+ for(const p of v.proj){add('wvo',s.id,id('proj',p),p.rec,'Record: '+p.title,p.client||'Voice acting',p.recT,VOS.proj.done(p));add('wvo',s.id,id('proj',p),p.due,'Deliver: '+p.title,p.client||'Voice acting','',['Delivered','Released','Paid'].includes(p.status));add('wvo',s.id,id('proj',p),p.release,'Release: '+p.title,p.client||'Voice acting')}
+ for(const t of v.train){add('wvo',s.id,id('train',t),t.start,(t.end&&t.end!==t.start?'Starts: ':'')+t.title,t.who||t.kind||'Training',t.time,t.status==='Completed');if(t.end&&t.end!==t.start)add('wvo',s.id,id('train',t),t.end,'Ends: '+t.title,t.who||'Training','',t.status==='Completed')}
+ for(const c of v.coach)add('wvo',s.id,id('coach',c),c.date,'Coaching: '+VOS.coach.title(c),'Vocal coaching',c.time,!!c.done)}}}
+
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}});
 document.addEventListener('change',e=>{if(e.target.dataset.chg==='currency'){S.money.currency=e.target.value;queue('money')}});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
