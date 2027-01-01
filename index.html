@@ -166,6 +166,20 @@ body.dragging .wkday.dz-ok{outline:2px dashed color-mix(in srgb,var(--ac,#7c5cff
 @media (max-width:600px){.cabstats{grid-template-columns:repeat(2,minmax(0,1fr))}.cabi{flex-wrap:wrap}.cabi .it-main{flex:1 1 60%}}
 
 
+
+/* repeat field */
+.repw{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--ac) 4%,var(--paper))}
+.rprow,.rpdays,.rpmon,.rpend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rpe{font-weight:700;font-size:14px;min-width:44px}
+.repw .rpn{width:72px}.repw .rpu{flex:1;min-width:140px}.repw .rpm{flex:1;min-width:180px}.repw .rpu2{flex:1;min-width:150px}
+.rprow.solo .rpu{flex:1}
+.rpd{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer}
+.rpd[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.rpq{display:flex;flex-wrap:wrap;gap:6px}
+.rpqb{border:1px dashed color-mix(in srgb,var(--ac) 45%,var(--line));background:transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.rpqb[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 14%,transparent);border-style:solid}
+.rpsum{margin:0;display:grid;gap:2px}.rpsum:empty{display:none}.rpsum b{font-size:14.5px}.rpsum span{font-size:12.5px;color:var(--mute)}
+.repw [hidden]{display:none!important}
 /* voice acting tracker */
 .votrack{grid-column:1/-1;max-width:none}
 .votrack.vomin{padding-block:12px}.votrack.vomin header{margin:0}
@@ -1100,7 +1114,7 @@ const dayWord=(d,from)=>{const n=diff(from,d);return n===0?'today':n===1?'tomorr
 const remBefore=(d,c)=>c&&c[0]==='d'?addDays(d,-Number(c.slice(1))):d;
 function remSchedule(now=Date.now(),days=35){const out=[],t0=ymd(new Date(now)),t1=addDays(t0,days),end=now+days*864e5,ymdAt=at=>ymd(new Date(at));
  const add=(key,at,title,body,url)=>{if(at>now&&at<=end)out.push({key,at,title,body,url})};
- for(const e of S.calendar.events||[]){const r=e.rem;if(!r||!e.date||e.date<addDays(t0,-1))continue;const T='📅 '+e.title,W=e.where?' · '+e.where:'';
+ for(const e0 of S.calendar.events||[])for(const od of (e0.rem&&e0.date?evDates(e0,addDays(t0,-1),addDays(t1,8)):[])){const e={...e0,date:od,id:evRep(e0)?e0.id+':'+od:e0.id},r=e.rem;if(!r||!e.date||e.date<addDays(t0,-1))continue;const T='📅 '+e.title,W=e.where?' · '+e.where:'';
   if(e.time){const st=atLocal(e.date,e.time);
    if(r==='at')add('ev:'+e.id,st,T,'Starting now, '+fmtT(e.time)+W,'#calendar');
    else if(r[0]==='d'){const at=atLocal(remBefore(e.date,r),e.time);add('ev:'+e.id,at,T,capF(dayWord(e.date,ymdAt(at)))+' at '+fmtT(e.time)+W,'#calendar')}
@@ -1113,7 +1127,7 @@ function remSchedule(now=Date.now(),days=35){const out=[],t0=ymd(new Date(now)),
  for(const t of S.tabs.list||[])for(const c of t.sections||[]){const it=c.items||[];
   if(isChoreCat(c)){for(const x of it){if(!x.rem)continue;const nx=chNext(x);if(nx)chore(x.id,x.title,nx,x.rem,remAt(x),'#t-'+t.id);for(const z of x.steps||[])if(z.date&&!z.done&&z.date>=t0)add('chs:'+x.id+':'+z.id,atLocal(z.date,remAt(x)),'🧹 '+x.title,'Step for today: '+z.text+(nx&&nx!==z.date?' · chore due '+dayWord(nx,z.date):''),'#t-'+t.id)}}
   else if(isHabitCat(c)){for(const x of it){if(!x.remAt||(x.status&&x.status!=='Active'))continue;const ds=hbDays(x),lg=x.log||[];
-   for(let d=t0;d<=t1;d=addDays(d,1)){if(x.start&&d<x.start)continue;if(!ds.includes(pd(d).getDay())||lg.includes(d))continue;add('hab:'+x.id+':'+d,atLocal(d,x.remAt),'✨ '+x.title,x.why||'Time for your habit','#t-'+t.id)}}}}
+   for(let d=t0;d<=t1;d=addDays(d,1)){if(x.start&&d<x.start)continue;if(!hbSched(x,d)||lg.includes(d))continue;add('hab:'+x.id+':'+d,atLocal(d,x.remAt),'✨ '+x.title,x.why||'Time for your habit','#t-'+t.id)}}}}
  for(const q of S.health.sections||[]){if(!isJournal(q)||!q.remAt)continue;const D=jDays(q);for(let d=t0;d<=t1;d=addDays(d,1)){if(jHas(D[d]))continue;add('jr:'+q.id+':'+d,atLocal(d,q.remAt),'📓 '+q.name,'How did today go? Take a minute to write your entry.','#health')}}
  for(const q of S.health.sections||[]){if(!isCab(q)||q.remind===false)continue;for(const x of q.items||[]){const e=cabExp(x);if(!e)continue;for(const[d,body]of[[addDays(e,-14),'Expires in 2 weeks ('+jLong(e)+'). Time to restock?'],[e,'Expires today. Check with a pharmacist about safe disposal.']])if(d>=t0&&d<=t1)add('cab:'+x.id+':'+d,atLocal(d,remAt()),'🧰 '+x.title,body,'#health')}}
  for(const b of S.money.bills||[]){if(!b.rem)continue;for(const d of billDates(b,t0,addDays(t1,7))){if(b.paid&&b.paid[d])continue;const f=remBefore(d,b.rem);add('bill:'+b.id+':'+d,atLocal(f,remAt(b)),'💸 '+b.name+(b.amount?' · '+money(b.amount):''),(b.rem==='d0'?'Due today':'Due '+dayWord(d,f))+(b.autopay?' (autopay)':''),'#finances')}}
@@ -1210,7 +1224,7 @@ const courseName=id=>{const c=find(S.studies.courses,id);if(c)return c.name;cons
 const memberName=id=>(find(S.family.members,id)||{}).name||'Anyone';
 function itemsIn(from,to){
   const o=[];
-  for(const e of S.calendar.events)if(e.date>=from&&e.date<=to)o.push({kind:'event',date:e.date,time:e.time||'',title:e.title,sub:[e.end&&e.time?'until '+fmtT(e.end):'',e.cat,e.where].filter(Boolean).join(' · '),id:e.id});
+  for(const e of S.calendar.events)for(const d of evDates(e,from,to))o.push({kind:'event',date:d,time:e.time||'',title:e.title,sub:[evRep(e)?'🔁':'',e.end&&e.time?'until '+fmtT(e.end):'',e.cat,e.where].filter(Boolean).join(' · '),id:e.id});
   for(const e of frCalEvents())if(e.date>=from&&e.date<=to){const st=(FR.invites.find(i=>i.event_id===e.id&&i.user_id===frUid())||{}).status;o.push({kind:'shev',date:e.date,time:e.time||'',title:e.title,sub:['from '+frName(e.owner),st==='going'?'going':st==='maybe'?'maybe':'reply needed',e.location].filter(Boolean).join(' · '),id:e.id})}
   for(const a of S.studies.assignments)if(a.due&&a.due>=from&&a.due<=to)o.push({kind:'study',date:a.due,time:a.time||'',title:a.title,sub:courseName(a.course)+(a.type?' · '+a.type:''),id:a.id,done:!!a.done});
   const fl=b=>fKey(b.freq)==='single'?'':' · '+(FREQ.find(x=>x[0]===fKey(b.freq))||[,''])[1];
@@ -1229,7 +1243,7 @@ function row(it,withDate){
   const tog=['task','study','bill','voice','aud','income','chore'].includes(it.kind);
   const lead=tog?`<button class="tick ${it.done?'on':''}" data-act="tog-${it.kind}" data-id="${esc(it.id)}" data-d="${it.date}" aria-label="${it.done?'Mark not done':'Mark done'}">${it.done?'✓':''}</button>`:`<span class="dot"></span>`;
   const late=tog&&!it.done&&it.date<today();
-  return `<li class="item ${it.done?'done':''}" data-drag="${it.kind}:${esc(it.id)}" style="--c:${it.c||KIND[it.kind]}">${lead}<button class="it-main" data-act="edit-${it.kind}" data-id="${esc(it.id)}"><span class="it-t">${esc(it.title)}</span><span class="it-s">${withDate?esc(rel(it.date))+' · ':''}${it.time?fmtT(it.time)+' · ':''}${esc(it.sub||'')}</span></button>${late?`<span class="tag late">${it.kind==='income'?'Not received':'Overdue'}</span>`:''}</li>`;
+  return `<li class="item ${it.done?'done':''}" data-drag="${it.kind}:${esc(it.id)}" style="--c:${it.c||KIND[it.kind]}">${lead}<button class="it-main" data-act="edit-${it.kind}" data-id="${esc(it.id)}" data-d="${it.date}"><span class="it-t">${esc(it.title)}</span><span class="it-s">${withDate?esc(rel(it.date))+' · ':''}${it.time?fmtT(it.time)+' · ':''}${esc(it.sub||'')}</span></button>${late?`<span class="tag late">${it.kind==='income'?'Not received':'Overdue'}</span>`:''}</li>`;
 }
 const list=(items,withDate,emptyMsg)=>items.length?`<ul class="list">${items.map(i=>row(i,withDate)).join('')}</ul>`:`<p class="empty">${emptyMsg}</p>`;
 const legend=(edit)=>`<div class="legend"${edit?' data-dz="labels" data-list data-grid':''}>${S.calendar.labels.filter(l=>!l.off).map(l=>edit?`<button class="lbl" data-drag="label:${esc(l.id)}" data-act="edit-label" data-id="${esc(l.id)}" style="--c:${esc(l.color)}" title="Edit label"><i></i>${esc(l.name)}${l.tab&&!l.kind?` <span class="lnk" title="Linked to ${esc(tabName(l.tab))}">🔗 ${esc(tabName(l.tab))}</span>`:''}</button>`:`<span style="--c:${esc(l.color)}"><i></i>${esc(l.name)}</span>`).join('')}${edit?'<button class="lbl add" data-act="add-label">+ New label</button>'+S.calendar.labels.filter(l=>l.off).map(l=>`<button class="lbl add" data-act="restore-label" data-id="${esc(l.id)}" title="Show ${esc(l.name)} on the calendar again">↺ ${esc(l.name)}</button>`).join(''):''}</div>`;
@@ -1279,8 +1293,8 @@ function openTabItem(id){const[src,sid,iid]=id.split('|');
  if(src.startsWith('t-')){const t=tabOf(src),c=t&&find(t.sections,sid),x=c&&find(c.items,iid);if(x)return tItemForm(t,c,x)}
  toast('That entry no longer exists')}
 function calCard(r){const ls=S.calendar.labels.filter(l=>!l.kind&&!l.off&&l.tab===r);if(!ls.length)return'';const names=new Set(ls.map(l=>l.name)),t=today(),end=addDays(t,30);
- const ev=S.calendar.events.filter(e=>names.has(e.cat)&&e.date>=t&&e.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99')).slice(0,6);
- const l=ls[0];return `<section class="card calcard" style="--c:${okColor(l.color)}"><header><h2>📅 On your calendar</h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-event" data-cat="${esc(l.name)}" data-d="${t}">+ Event</button><a class="btn ghost sm" href="#calendar" style="display:inline-flex;align-items:center;text-decoration:none">Open</a></div></header><p class="sm mute"><span class="lchip" style="--c:${okColor(l.color)}"><i></i>${esc(l.name)}</span> events for the next 30 days. Dated entries on this tab show on the calendar too.</p>${ev.length?`<ul class="list">${ev.map(e=>`<li class="item" style="--c:${okColor(l.color)}"><span class="dot"></span><button class="it-main" data-act="edit-event" data-id="${esc(e.id)}"><span class="it-t">${esc(e.title)}</span><span class="it-s">${esc(rel(e.date))}${e.time?' · '+fmtT(e.time):''}${e.where?' · '+esc(e.where):''}</span></button></li>`).join('')}</ul>`:'<p class="empty">No upcoming events with this label.</p>'}</section>`}
+ const ev=S.calendar.events.filter(e=>names.has(e.cat)).flatMap(e=>evDates(e,t,end).map(d=>({...e,date:d}))).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99')).slice(0,6);
+ const l=ls[0];return `<section class="card calcard" style="--c:${okColor(l.color)}"><header><h2>📅 On your calendar</h2><div class="acts" style="flex:none;gap:6px"><button class="btn ghost sm" data-act="add-event" data-cat="${esc(l.name)}" data-d="${t}">+ Event</button><a class="btn ghost sm" href="#calendar" style="display:inline-flex;align-items:center;text-decoration:none">Open</a></div></header><p class="sm mute"><span class="lchip" style="--c:${okColor(l.color)}"><i></i>${esc(l.name)}</span> events for the next 30 days. Dated entries on this tab show on the calendar too.</p>${ev.length?`<ul class="list">${ev.map(e=>`<li class="item" style="--c:${okColor(l.color)}"><span class="dot"></span><button class="it-main" data-act="edit-event" data-id="${esc(e.id)}" data-d="${e.date}"><span class="it-t">${esc(e.title)}</span><span class="it-s">${esc(rel(e.date))}${e.time?' · '+fmtT(e.time):''}${e.where?' · '+esc(e.where):''}</span></button></li>`).join('')}</ul>`:'<p class="empty">No upcoming events with this label.</p>'}</section>`}
 /* ---------- rewards ---------- */
 function normalize(){if(!S.covers||typeof S.covers!=='object'||!S.covers.map||typeof S.covers.map!=='object')S.covers={map:{}};if(mode!=='loading'&&S.calendar&&Array.isArray(S.calendar.labels)&&S.calendar.labels.some(l=>l.kind==='task')){S.calendar.labels=S.calendar.labels.filter(l=>l.kind!=='task');pending.calendar=true;clearTimeout(timers.calendar);timers.calendar=setTimeout(()=>flush('calendar'),500)}if(S.rewards&&S.rewards.all&&!Array.isArray(S.rewards.all.tiers))S.rewards.all.tiers=DEFTIERS();if(mode!=='loading'&&S.calendar&&Array.isArray(S.calendar.labels)&&S.calendar.labels.length&&!S.calendar.noVoice){const L=S.calendar.labels,gone=L.filter(l=>l.kind==='voice'||(!l.kind&&(l.id==='l-voice'||String(l.name).trim().toLowerCase()==='voice acting')));S.calendar.labels=L.filter(l=>!gone.includes(l));const to=(S.calendar.labels.find(l=>!l.kind&&l.name==='Other')||S.calendar.labels.find(l=>!l.kind)||{}).name||'Other';const names=new Set(gone.filter(l=>!l.kind).map(l=>l.name));(S.calendar.events||[]).forEach(e=>{if(names.has(e.cat))e.cat=to});S.calendar.noVoice=true;pending.calendar=true;clearTimeout(timers.calendar);timers.calendar=setTimeout(()=>flush('calendar'),500)}if(S.ui&&(!S.ui.opts||typeof S.ui.opts!=='object'))S.ui.opts={};if(!S.tabs||typeof S.tabs!=='object')S.tabs={list:[]};if(!Array.isArray(S.tabs.list))S.tabs.list=[];S.tabs.list.forEach(t=>{if(!Array.isArray(t.sections))t.sections=[];t.sections.forEach(c=>{if(!Array.isArray(c.items))c.items=[]})});if(!S.education||typeof S.education!=='object')S.education={sections:[],hidden:[]};if(!Array.isArray(S.education.sections))S.education.sections=[];S.education.sections.forEach(s=>{if(!Array.isArray(s.items))s.items=[]});if(!Array.isArray(S.education.hidden))S.education.hidden=[];if(!S.hobbies||typeof S.hobbies!=='object')S.hobbies={sections:[],hidden:[]};if(!Array.isArray(S.hobbies.sections))S.hobbies.sections=[];S.hobbies.sections.forEach(s=>{if(!Array.isArray(s.items))s.items=[]});if(!Array.isArray(S.hobbies.hidden))S.hobbies.hidden=[];if(!S.work||typeof S.work!=='object')S.work={sections:[],hidden:[]};if(!Array.isArray(S.work.sections))S.work.sections=[];S.work.sections.forEach(s=>{if(!Array.isArray(s.items))s.items=[]});if(!Array.isArray(S.work.hidden))S.work.hidden=[];if(!S.health||typeof S.health!=='object')S.health={sections:[]};if(!Array.isArray(S.health.sections))S.health.sections=[];S.health.sections.forEach(s=>{if(!Array.isArray(s.items))s.items=[]});if(!S.art||typeof S.art!=='object')S.art={items:[]};if(!Array.isArray(S.art.items))S.art.items=[];if(!S.reading||typeof S.reading!=='object')S.reading={books:[]};if(!Array.isArray(S.reading.books))S.reading.books=[];if(!S.rhythm||typeof S.rhythm!=='object')S.rhythm={blocks:[]};if(!Array.isArray(S.rhythm.blocks))S.rhythm.blocks=[];if(!S.ui||typeof S.ui!=='object')S.ui={text:{}};if(!S.ui.text||typeof S.ui.text!=='object')S.ui.text={};if(mode!=='loading'&&!S.studies.seeded){const have=S.studies.courses.map(c=>String(c.name).trim().toLowerCase());PRESET_COURSES.forEach(n=>{if(!have.includes(n.toLowerCase()))S.studies.courses.push({id:'c-'+n.toLowerCase(),name:n})});S.studies.seeded=true;pending.studies=true;clearTimeout(timers.studies);timers.studies=setTimeout(()=>flush('studies'),500)}
 if(!Array.isArray(S.calendar.labels)||!S.calendar.labels.length)S.calendar.labels=DEFLABELS();if(!S.calendar.labels.some(l=>l.kind==='income'))S.calendar.labels.push({id:'k-income',name:'Income',color:'#0f9d6b',kind:'income'});if(!S.calendar.labels.some(l=>l.kind==='holiday'))S.calendar.labels.push({id:'k-holiday',name:'Holidays',color:'#e11d48',kind:'holiday'});S.money.income=S.money.income||[];
@@ -1865,7 +1879,7 @@ function vTab(t){const cs=t.sections,open=cs.reduce((n,c)=>n+c.items.filter(x=>!
  cards.push(`<section class="card hubcard soft" style="cursor:auto"><h2>Add a category</h2><p class="mute">${cs.length?'Make another list for anything else on this tab.':'Start by making a list for whatever this tab is for.'}</p><div class="acts"><button class="btn ghost sm" data-act="add-tsec" data-t="${esc(t.id)}">+ Category</button></div></section>`);
  const head=`<div class="head"><div><h1>${t.icon?esc(t.icon)+' ':''}${esc(t.name)}</h1><p class="mute">${t.desc?esc(t.desc)+' · ':''}${cs.length} categor${cs.length===1?'y':'ies'} · ${open} open</p></div><div class="acts"><button class="btn" data-act="add-tsec" data-t="${esc(t.id)}">+ Category</button><button class="btn ghost" data-act="edit-tab" data-t="${esc(t.id)}">✎ Edit tab</button></div></div>`;
  if(tSubOn(t)&&cs.length){let sel=tSub[t.id];if(!cs.some(c=>c.id===sel))sel=tSub[t.id]=cs[0].id;const i=cs.findIndex(c=>c.id===sel);
-  const pills=cs.map(c=>{const n=isHabitCat(c)?c.items.filter(x=>(!x.status||x.status==='Active')&&hbDays(x).includes(new Date().getDay())&&!(x.log||[]).includes(today())).length:isChoreCat(c)?c.items.filter(x=>{const d=chNext(x);return d&&d<=today()}).length:c.items.filter(x=>!tDone(x)).length;return `<button data-act="tsub" data-t="${esc(t.id)}" data-s="${esc(c.id)}" aria-pressed="${c.id===sel}">${c.icon?esc(c.icon)+' ':''}${esc(c.name)}${n?`<span class="tsn" title="${isHabitCat(c)?'to check in today':isChoreCat(c)?'due now':'open'}">${n}</span>`:''}</button>`}).join('');
+  const pills=cs.map(c=>{const n=isHabitCat(c)?c.items.filter(x=>(!x.status||x.status==='Active')&&hbSched(x,today())&&!(x.log||[]).includes(today())).length:isChoreCat(c)?c.items.filter(x=>{const d=chNext(x);return d&&d<=today()}).length:c.items.filter(x=>!tDone(x)).length;return `<button data-act="tsub" data-t="${esc(t.id)}" data-s="${esc(c.id)}" aria-pressed="${c.id===sel}">${c.icon?esc(c.icon)+' ':''}${esc(c.name)}${n?`<span class="tsn" title="${isHabitCat(c)?'to check in today':isChoreCat(c)?'due now':'open'}">${n}</span>`:''}</button>`}).join('');
   return head+`<div class="hubgrid tsubcal"></div><div class="sub stk tsubs" role="tablist" aria-label="${esc(t.name)} categories">${pills}<button class="tsadd" data-act="add-tsec" data-t="${esc(t.id)}" aria-label="Add a category" title="Add a category">+ Category</button></div><div class="tsubbody">${cards[i]}</div>`}
  return head+`<div class="hubgrid">${cards.join('')}</div>`}
 const tSub={};
@@ -1961,14 +1975,14 @@ const HAREAS=[['Financial','💰'],['Home','🏠'],['Personal','🌱'],['Health'
 const isHabitCat=c=>c.kind==='habits'||(!c.kind&&/habit/i.test(c.name||''));
 const hbIco=a=>(HAREAS.find(x=>x[0].toLowerCase()===String(a||'').toLowerCase())||[,'✨'])[1];
 const hbDays=x=>Array.isArray(x.days)&&x.days.length?x.days:[0,1,2,3,4,5,6];
-const hbSched=(x,d)=>hbDays(x).includes(pd(d).getDay());
+const hbSched=(x,d)=>x.unit&&(x.unit!=='week'||chN(x)>1)?repHit({n:chN(x),u:x.unit,days:hbDays(x),mon:x.mon},hbStart(x),d):hbDays(x).includes(pd(d).getDay());
 const hbStart=x=>x.start||today();
 function hbStats(x){const log=new Set(x.log||[]),st=hbStart(x),td=today(),since=Math.max(0,diff(st,td));
  let cur=0;for(let d=log.has(td)||!hbSched(x,td)?td:addDays(td,-1);d>=st;d=addDays(d,-1)){if(!hbSched(x,d))continue;if(log.has(d))cur++;else break}
  let best=0,run=0,sch=0,done=0;for(let d=st;d<=td;d=addDays(d,1)){if(!hbSched(x,d))continue;const isT=d===td;if(log.has(d)){run++;done++;sch++;best=Math.max(best,run)}else if(!isT){run=0;sch++}}
  return{since,cur,best,done,rate:sch?Math.round(done/sch*100):null,future:st>td,todayDone:log.has(td),todaySched:hbSched(x,td)}}
 const hbLen=n=>n<14?n+' day'+(n===1?'':'s'):n<60?Math.floor(n/7)+' weeks'+(n%7?', '+n%7+' day'+(n%7>1?'s':''):''):n<730?Math.floor(n/30.44)+' months':(Math.round(n/365.25*10)/10)+' years';
-const hbFreq=x=>{const d=hbDays(x);if(d.length===7)return'Every day';if(d.join()==='1,2,3,4,5')return'Weekdays';if(d.join()==='0,6')return'Weekends';return[1,2,3,4,5,6,0].filter(i=>d.includes(i)).map(i=>DOW[i]).join(', ')};
+const hbFreq=x=>{if(x.unit&&(x.unit!=='week'||chN(x)>1))return repText({n:chN(x),u:x.unit,days:hbDays(x),mon:x.mon},hbStart(x));const d=hbDays(x);if(d.length===7)return'Every day';if(d.join()==='1,2,3,4,5')return'Weekdays';if(d.join()==='0,6')return'Weekends';return[1,2,3,4,5,6,0].filter(i=>d.includes(i)).map(i=>DOW[i]).join(', ')};
 function habRow(t,c,x){const S2=hbStats(x),D=`data-t="${esc(t.id)}" data-s="${esc(c.id)}" data-id="${esc(x.id)}"`,tips=(x.tips||[]).filter(z=>z.text),paused=x.status&&x.status!=='Active',log=new Set(x.log||[]);
  const week=[...Array(7)].map((_,i)=>addDays(today(),i-6)).map(d=>{const sc=hbSched(x,d),on=log.has(d),pre=d<hbStart(x);return `<button class="hday${on?' on':''}${sc?'':' off'}${d===today()?' now':''}" data-act="hab-day" ${D} data-d="${d}" ${pre?'disabled':''} aria-pressed="${on}" aria-label="${esc(fmtD(d))}: ${on?'done':'not done'}" title="${esc(fmtD(d))}"><span>${esc(DOW[pd(d).getDay()].slice(0,2))}</span><b>${on?'✓':pd(d).getDate()}</b></button>`}).join('');
  const big=S2.future?`Starts ${rel(hbStart(x))}`:`Day ${S2.since+1}`;
@@ -1984,13 +1998,13 @@ function habForm(t,c,x){const areas=[...new Set([...HAREAS.map(a=>a[0]),...c.ite
  {k:'title',l:'Habit',req:1,h:'e.g. Check my budget, Read 20 minutes, Call Mom'},
  {k:'area',l:'Area',half:1,list:areas,h:'Pick one or type your own'},{k:'status',l:'Status',t:'select',o:['Active','Paused','Stopped'],half:1},
  {k:'start',l:'Start date',t:'date',half:1,h:'When you began (or will begin)'},{k:'why',l:'Why it matters',half:1,h:'Optional, a reminder to yourself'},
- {k:'days',l:'Which days',t:'days'},
- {k:'remAt',l:'🔔 Remind me at',t:'time',half:1,h:'On the days above. Leave blank for no reminder'},
+ {k:'_rep',l:'How often',t:'repeat',units:['day','week','month'],anchor:'start',h:'Counts from the start date, so every other day or week lines up with when you began.'},
+ {k:'remAt',l:'🔔 Remind me at',t:'time',half:1,h:'On the days it’s due. Leave blank for no reminder'},
  {k:'h1',l:'How to start and keep going',t:'h',h:'Bullet points: first steps, cues, rewards, what to do if you slip. Press Enter for the next one.'},
  {k:'tips',l:'',t:'steps',ph:'e.g. Do it right after breakfast',add:'+ Add a bullet point'},
  {k:'notes',l:'Notes',t:'textarea'}],
- x.id?{status:'Active',...x,days:hbDays(x)}:{status:'Active',start:today(),days:[0,1,2,3,4,5,6],tips:[{},{}]},
- v=>{const{h1,...r}=v;if(!r.days.length)r.days=[0,1,2,3,4,5,6];upsert(c.items,{log:[],...x,...r,start:r.start||today(),id:x.id||uidg()});queue('tabs')},
+ x.id?{status:'Active',...x,days:hbDays(x),_rep:{n:x.every||1,u:x.unit||(hbDays(x).length===7?'day':'week'),days:hbDays(x).length===7?[]:hbDays(x),mon:x.mon||'day'}}:{status:'Active',start:today(),days:[0,1,2,3,4,5,6],tips:[{},{}],_rep:{n:1,u:'day',days:[],mon:'day'}},
+ v=>{const{h1,_rep,...r}=v;r.every=_rep.n;r.unit=_rep.u;r.days=_rep.u==='week'&&_rep.days.length?_rep.days:[0,1,2,3,4,5,6];r.mon=_rep.u==='month'?_rep.mon:'';upsert(c.items,{log:[],...x,...r,start:r.start||today(),id:x.id||uidg()});queue('tabs')},
  x.id&&(()=>{drop(c.items,x.id);queue('tabs');toast('Deleted '+x.title)}))}
 
 /* ---------- chores (custom-tab category type) ---------- */
@@ -2002,8 +2016,8 @@ const isChoreCat=c=>c.kind==='chores'||(!c.kind&&/chore|housework|cleaning/i.tes
 const stepRow=(st,ph,dated)=>`<li data-id="${esc(st.id||'')}" data-done="${st.done?'1':''}"${dated?' class="dated"':''}><span class="ordh" aria-hidden="true">•</span><input value="${esc(st.text||'')}" placeholder="${esc(ph||'e.g. Wipe the counters')}" aria-label="${ph?'Option':'Step'}">${dated?`<input type="date" class="stepd" value="${esc(st.date||'')}" aria-label="Do this step by" title="Do this step by (optional)">`:''}<button type="button" class="btn ghost sm" data-stepup aria-label="Move step up" title="Move up">↑</button><button type="button" class="btn ghost sm" data-steprm aria-label="Remove step" title="Remove">✕</button></li>`;
 function chAdd(d,n,u){const x=pd(d);if(u==='day')x.setDate(x.getDate()+n);else if(u==='week')x.setDate(x.getDate()+7*n);else if(u==='month'){const dd=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()))}else if(u==='year')x.setFullYear(x.getFullYear()+n);return ymd(x)}
 const chN=x=>Math.max(1,Number(x.every)||1);
-const chNext=x=>x.unit==='asneeded'?null:x.last?chAdd(x.last,chN(x),x.unit||'week'):(x.start||today());
-function chFreq(x){if(x.unit==='asneeded')return'As needed';const n=chN(x),u=x.unit||'week';if(n===1)return{day:'Daily',week:'Weekly',month:'Monthly',year:'Yearly'}[u];if(u==='week'&&n===2)return'Every 2 weeks';return'Every '+n+' '+u+'s'}
+const chNext=x=>x.unit==='asneeded'?null:chAnch(x)?chRepNext(x):x.last?chAdd(x.last,chN(x),x.unit||'week'):(x.start||today());
+function chFreq(x){if(x.unit==='asneeded')return'As needed';if(chAnch(x))return repText({n:chN(x),u:x.unit,days:x.days,mon:x.mon},x.start||x.last||today());const n=chN(x),u=x.unit||'week';if(n===1)return{day:'Daily',week:'Weekly',month:'Monthly',year:'Yearly'}[u];if(u==='week'&&n===2)return'Every 2 weeks';return'Every '+n+' '+u+'s'}
 function chDue(x){const nx=chNext(x);if(!nx)return{t:'As needed',c:'',o:9e9};const n=diff(today(),nx);if(n<0)return{t:'Overdue '+(-n)+' day'+(n===-1?'':'s'),c:'late',o:n};if(n===0)return{t:x.last?'Due today':'Not done yet',c:'due',o:0};return{t:n===1?'Due tomorrow':'Due in '+n+' days',c:'',o:n}}
 const chAgo=d=>{const n=diff(d,today());return n===0?'today':n===1?'yesterday':n+' days ago'};
 function chRow(t,c,x){const du=chDue(x),st=x.steps||[],dn=st.filter(z=>z.done).length,h=Number(x.mins)>0?'~'+(Number(x.mins)>=60?(Math.round(Number(x.mins)/6)/10+' h'):x.mins+' min'):'',
@@ -2019,14 +2033,14 @@ function chForm(t,c,x){const ppl=(S.family.members||[]).map(m=>m.name).filter(Bo
  {k:'title',l:'Chore',req:1,h:'e.g. Deep clean the bathroom, Mow the lawn'},
  {k:'type',l:'Type',t:'pick',o:chTypes(c),half:1,h:'Pick one, or add your own'},{k:'room',l:'Room or area',t:'pick',o:chRooms(c),half:1,h:'Optional'},
  {k:'h1',l:'How often',t:'h'},
- {k:'every',l:'Every',t:'number',half:1},{k:'unit',l:'Repeat',t:'select',o:CHUNITS,half:1},
- {k:'last',l:'Last completed',t:'date',half:1,h:'Leave blank if never'},{k:'start',l:'First due',t:'date',half:1,h:'Used until it is done once'},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_CH,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},
+ {k:'start',l:'First due',t:'date',half:1,h:'Also sets which day it lands on'},{k:'last',l:'Last completed',t:'date',half:1,h:'Leave blank if never'},
+ {k:'_rep',l:'Repeats',t:'repeat',flex:1,units:['day','week','month','year','asneeded'],anchor:'start'},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_CH,half:1},{k:'remAt',l:'Reminder time',t:'time',half:1,h:'Blank = your usual time'},
  {k:'mins',l:'Takes about (minutes)',t:'number',half:1},{k:'who',l:'Who does it',half:1,list:ppl,h:'Optional'},
  {k:'h2',l:'Steps',t:'h',h:'The tasks it takes to finish this chore. Press Enter to add the next one. Give a step a date to spread the work out before the due date.'},
  {k:'steps',l:'',t:'steps',dates:1},
  {k:'notes',l:'Notes',t:'textarea',h:'Supplies, tips, where things are'}],
- x.id?{every:1,unit:'week',...x}:{every:1,unit:'week',steps:[{},{}]},
- v=>{const{h1,h2,_opts_type,_opts_room,...r}=v;c.types=_opts_type;c.rooms=_opts_room;const o={...x,...r,id:x.id||uidg(),every:chN(r)};if(o.last&&!(o.log||[]).includes(o.last))o.log=[...(o.log||[]),o.last].sort().slice(-50);upsert(c.items,o);queue('tabs')},
+ x.id?{every:1,unit:'week',...x,_rep:{n:x.every||1,u:x.unit||'week',days:x.days||[],mon:x.mon||'after'}}:{every:1,unit:'week',start:today(),steps:[{},{}],_rep:{n:1,u:'week',days:[],mon:'after'}},
+ v=>{const{h1,h2,_opts_type,_opts_room,_rep,...r}=v;r.every=_rep.n;r.unit=_rep.u;r.days=_rep.u==='week'?_rep.days:[];r.mon=_rep.u==='month'?_rep.mon:'';c.types=_opts_type;c.rooms=_opts_room;const o={...x,...r,id:x.id||uidg(),every:chN(r)};if(o.last&&!(o.log||[]).includes(o.last))o.log=[...(o.log||[]),o.last].sort().slice(-50);upsert(c.items,o);queue('tabs')},
  x.id&&(()=>{drop(c.items,x.id);queue('tabs');toast('Deleted '+x.title)}))}
 function chComplete(x,c){const d=today(),oldDue=chNext(x),cp=ptsFor(['chore:'+x.id,...(c?['tabcat:'+c.id]:[])],'chore');earn('ch:'+x.id+':'+d,cp,true,x.title,'Chores');x.last=d;x.log=[...new Set([...(x.log||[]),d])].sort().slice(-50);const nx=chNext(x),sh=oldDue&&nx?diff(oldDue,nx):0;(x.steps||[]).forEach(z=>{z.done=false;if(z.date&&sh)z.date=addDays(z.date,sh)});setTimeout(()=>toast('Nice! '+x.title+' done'+(cp?' · +'+cp+' points':'')+(nx?'. Next due '+rel(nx):'')),30)}
 function syncSticky(){try{const r=document.documentElement.style,t=document.querySelector('.top'),e=document.querySelector('#main .head');r.setProperty('--navh',(t?t.offsetHeight:0)+'px');r.setProperty('--headh',(e?e.offsetHeight:0)+'px')}catch(e){}}
@@ -2034,7 +2048,74 @@ function render(){normalize();syncGroups();syncTabs();const r=route();document.b
 
 /* ---------- forms ---------- */
 let cur=null;const dlg=$('#dlg');
-function field(f,v,i){const id='f'+i,val=v??f.d??'',req=f.req?' required':'';
+/* ---------- repeat / frequency engine ---------- */
+const DOWL=[...Array(7)].map((_,i)=>new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:'long'}));
+const ordN=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const dimOf=(y,m)=>new Date(y,m+1,0).getDate();
+const repOn=r=>!!(r&&r.u&&r.u!=='none'&&r.u!=='asneeded');
+const repDays=(r,anchor)=>Array.isArray(r.days)&&r.days.length?[...r.days].sort():[pd(anchor).getDay()];
+function repHit(r,anchor,d){if(!repOn(r)||!anchor||d<anchor||(r.until&&d>r.until))return false;if(r.skip&&r.skip.includes(d))return false;const n=Math.max(1,Math.round(Number(r.n)||1)),A=pd(anchor),D=pd(d);
+ if(r.u==='day')return diff(anchor,d)%n===0;
+ if(r.u==='week'){if(!repDays(r,anchor).includes(D.getDay()))return false;const ws=x=>addDays(x,-pd(x).getDay());return(diff(ws(anchor),ws(d))/7)%n===0}
+ if(r.u==='month'){const mo=(D.getFullYear()-A.getFullYear())*12+D.getMonth()-A.getMonth();if(mo%n)return false;
+  if(r.mon==='nth')return D.getDay()===A.getDay()&&Math.ceil(D.getDate()/7)===Math.ceil(A.getDate()/7);
+  if(r.mon==='last')return D.getDay()===A.getDay()&&D.getDate()+7>dimOf(D.getFullYear(),D.getMonth());
+  return D.getDate()===Math.min(A.getDate(),dimOf(D.getFullYear(),D.getMonth()))}
+ if(r.u==='year'){if((D.getFullYear()-A.getFullYear())%n||D.getMonth()!==A.getMonth())return false;return D.getDate()===Math.min(A.getDate(),dimOf(D.getFullYear(),D.getMonth()))}
+ return false}
+function repNext(r,anchor,from){let d=from<anchor?anchor:from;const lim=Math.max(400,(Number(r.n)||1)*400);for(let i=0;i<lim;i++,d=addDays(d,1)){if(r.until&&d>r.until)return null;if(repHit(r,anchor,d))return d}return null}
+function repDates(r,anchor,from,to){const out=[];if(!anchor)return out;if(!repOn(r)){if(anchor>=from&&anchor<=to)out.push(anchor);return out}let d=from<anchor?anchor:from;for(;d<=to;d=addDays(d,1))if(repHit(r,anchor,d))out.push(d);return out}
+function repText(r,anchor){if(!r||!r.u||r.u==='none')return'Doesn’t repeat';if(r.u==='asneeded')return'Only when needed';const n=Math.max(1,Math.round(Number(r.n)||1)),A=anchor?pd(anchor):new Date(),ev=n===1?'Every':n===2?'Every other':'Every '+n;let s;
+ if(r.u==='day')s=n===1?'Every day':n===2?'Every other day':'Every '+n+' days';
+ else if(r.u==='week'){const d=anchor?repDays(r,anchor):(r.days&&r.days.length?r.days:[A.getDay()]),j=[...d].sort().join();
+  if(j==='0,1,2,3,4,5,6')s=n===1?'Every day':ev+' week, every day';else if(j==='1,2,3,4,5')s=n===1?'Every weekday':ev+' week on weekdays';else if(j==='0,6')s=n===1?'Every weekend':ev+' weekend';
+  else if(d.length===1)s=n<=2?ev+' '+DOWL[d[0]]:'Every '+n+' weeks on '+DOWL[d[0]];
+  else{const nm=[1,2,3,4,5,6,0].filter(i=>d.includes(i)).map(i=>DOW[i]);s=(n===1?'Every week':n===2?'Every other week':'Every '+n+' weeks')+' on '+nm.slice(0,-1).join(', ')+' and '+nm.slice(-1)}}
+ else if(r.u==='month'){const on=r.mon==='nth'?'the '+ordN(Math.ceil(A.getDate()/7))+' '+DOWL[A.getDay()]:r.mon==='last'?'the last '+DOWL[A.getDay()]:'the '+ordN(A.getDate());s=(n===1?'Every month':n===2?'Every other month':'Every '+n+' months')+' on '+on}
+ else if(r.u==='year')s=(n===1?'Every year':n===2?'Every other year':'Every '+n+' years')+' on '+A.toLocaleDateString(undefined,{month:'long',day:'numeric'});
+ return s+(r.until?', until '+pd(r.until).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'')}
+/* the Repeats field in forms */
+const REPU={none:'Doesn’t repeat',day:['day','days'],week:['week','weeks'],month:['month','months'],year:['year','years'],asneeded:'Only when needed'};
+function repField(f,val,id){const r={n:1,u:(f.units||[])[0]||'week',days:[],mon:'day',...(val||{})},U=f.units||['none','day','week','month','year'];
+ return `<div class="fld full repf"><span>${esc(f.l)}</span><div class="repw" id="${id}" data-rep${f.flex?' data-flex':''} data-anchor="${esc(f.anchor||'')}" data-days="${esc(JSON.stringify(r.days||[]))}">
+ <div class="rprow"><span class="rpe">Every</span><input type="number" class="rpn" min="1" max="99" value="${Math.max(1,Number(r.n)||1)}" aria-label="Every how many"><select class="rpu" aria-label="Repeat unit">${U.map(u=>`<option value="${u}"${u===r.u?' selected':''}>${esc(typeof REPU[u]==='string'?REPU[u]:REPU[u][1])}</option>`).join('')}</select></div>
+ <div class="rpdays" role="group" aria-label="On these days"><span class="rpe">On</span>${[0,1,2,3,4,5,6].map(j=>`<button type="button" class="rpd" data-wd="${j}" aria-pressed="${(r.days||[]).includes(j)}" aria-label="${esc(DOWL[j])}">${esc(DOW[j].slice(0,2))}</button>`).join('')}</div>
+ <div class="rpmon"><span class="rpe">On</span><select class="rpm" aria-label="Which day of the month" data-v="${esc(r.mon||'day')}"></select></div>
+ ${f.until?`<label class="rpend"><span class="rpe">Until</span><input type="date" class="rpu2" value="${esc(r.until||'')}" aria-label="Repeat until (optional)"><small class="mute">Optional</small></label>`:''}
+ <div class="rpq" aria-label="Quick picks"></div>
+ <p class="rpsum" aria-live="polite"></p></div>${f.h?`<small class="mute">${esc(f.h)}</small>`:''}</div>`}
+function repAnchor(w){const k=w.dataset.anchor;if(!k||!cur)return today();const i=cur.fields.findIndex(x=>x.k===k),el=i>=0&&$('#f'+i);return el&&el.value||today()}
+function repRead(w){const u=w.querySelector('.rpu').value,days=JSON.parse(w.dataset.days||'[]'),o={n:Math.max(1,Math.min(99,Math.round(Number(w.querySelector('.rpn').value)||1))),u};if(u==='week')o.days=days.slice().sort();if(u==='month')o.mon=w.querySelector('.rpm').value||'day';const e=w.querySelector('.rpu2');if(e&&e.value&&repOn(o))o.until=e.value;return o}
+function repSync(w){const a=repAnchor(w),A=pd(a),u=w.querySelector('.rpu').value,n=Math.max(1,Number(w.querySelector('.rpn').value)||1),on=u!=='none'&&u!=='asneeded';
+ w.querySelector('.rprow').classList.toggle('solo',!on);w.querySelector('.rpn').hidden=!on;w.querySelector('.rpe').hidden=!on;
+ [...w.querySelector('.rpu').options].forEach(o=>{const L=REPU[o.value];if(Array.isArray(L))o.textContent=n===1?L[0]:L[1]});
+ w.querySelector('.rpdays').hidden=u!=='week';w.querySelector('.rpmon').hidden=u!=='month';const e=w.querySelector('.rpend');if(e)e.hidden=!on;
+ const flex='flex' in w.dataset;let days=JSON.parse(w.dataset.days||'[]');if(u==='week'&&!days.length&&!flex){days=[A.getDay()];w.dataset.days=JSON.stringify(days)}
+ w.querySelectorAll('.rpd').forEach(b=>b.setAttribute('aria-pressed',days.includes(Number(b.dataset.wd))));
+ const m=w.querySelector('.rpm'),mv=m.value||m.dataset.v||'day',nth=Math.ceil(A.getDate()/7),isLast=A.getDate()+7>dimOf(A.getFullYear(),A.getMonth());
+ m.innerHTML=`${flex?`<option value="after">Counting from when it’s done</option>`:''}<option value="day">Day ${A.getDate()} of the month</option><option value="nth">The ${ordN(nth)} ${DOWL[A.getDay()]}</option>${isLast?`<option value="last">The last ${DOWL[A.getDay()]}</option>`:''}`;m.value=[...m.options].some(o=>o.value===mv)?mv:flex?'after':'day';m.dataset.v=m.value;
+ const wd=A.getDay(),U=[...w.querySelector('.rpu').options].map(o=>o.value),Q=[];
+ if(U.includes('day'))Q.push(['Every day',{n:1,u:'day'}],['Every other day',{n:2,u:'day'}]);
+ if(U.includes('week'))Q.push(['Weekdays',{n:1,u:'week',days:[1,2,3,4,5]}],['Every '+DOWL[wd],{n:1,u:'week',days:[wd]}],['Every other '+DOWL[wd],{n:2,u:'week',days:[wd]}]);
+ if(U.includes('month'))Q.push(['Every month',{n:1,u:'month',mon:'day'}]);
+ const rr=repRead(w);w.querySelector('.rpq').innerHTML=Q.map(([l,q])=>`<button type="button" class="rpqb" data-rq='${esc(JSON.stringify(q))}' aria-pressed="${repText(q,a)===repText({...rr,until:''},a)}">${esc(l)}</button>`).join('');
+ const fl=flex&&(u==='day'||u==='year'||(u==='week'&&!days.length)||(u==='month'&&rr.mon==='after')),nx=on&&!fl?repNext(rr,a,a):null,nx2=nx&&repNext(rr,a,addDays(nx,1)),nx3=nx2&&repNext(rr,a,addDays(nx2,1));
+ const ft=fl?(n===1?'Every '+REPU[u][0]:n===2?'Every other '+REPU[u][0]:'Every '+n+' '+REPU[u][1])+', counting from when it’s done':'';
+ w.querySelector('.rpsum').innerHTML=on?`<b>${esc(ft||repText(rr,a))}</b>${u==='week'&&flex?`<span>${days.length?'Tap the days again to clear them and count from when it’s done instead.':'Tip: pick a day to keep it on a set schedule, like every other Friday.'}</span>`:''}${nx?`<span>Next: ${[nx,nx2,nx3].filter(Boolean).map(d=>esc(pd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))).join(', ')}</span>`:''}`:''}
+$('#dlgB').addEventListener('click',e=>{const w=e.target.closest('[data-rep]');if(!w)return;const d=e.target.closest('.rpd');if(d){let days=JSON.parse(w.dataset.days||'[]');const j=Number(d.dataset.wd);days=days.includes(j)?days.filter(x=>x!==j):[...days,j];if(!days.length&&!('flex' in w.dataset)){toast('Pick at least one day');return}w.dataset.days=JSON.stringify(days);repSync(w);return}
+ const q=e.target.closest('.rpqb');if(q){const o=JSON.parse(q.dataset.rq);w.querySelector('.rpn').value=o.n;w.querySelector('.rpu').value=o.u;if(o.days)w.dataset.days=JSON.stringify(o.days);if(o.mon)w.querySelector('.rpm').dataset.v=o.mon,w.querySelector('.rpm').value=o.mon;repSync(w)}});
+$('#dlgB').addEventListener('input',e=>{if(e.target.matches('.rpn,.rpu,.rpm,.rpu2'))repSync(e.target.closest('[data-rep]'))});
+$('#dlgB').addEventListener('change',e=>{if(e.target.matches('.rpu,.rpm'))repSync(e.target.closest('[data-rep]'));else if(e.target.type==='date'&&!e.target.closest('[data-rep]'))$('#dlgB').querySelectorAll('[data-rep]').forEach(repSync)});
+/* events */
+const evRep=e=>e.rep&&repOn(e.rep)?{...e.rep,skip:e.skip}:null;
+const evDates=(e,from,to)=>{const r=evRep(e);return r?repDates(r,e.date,from,to):e.date&&e.date>=from&&e.date<=to?[e.date]:[]};
+/* chores in custom tabs */
+function chRepNext(x){const r={n:chN(x),u:x.unit||'week',days:x.days,mon:x.mon},anchor=x.start||x.last||today();
+ if(!x.last)return repHit(r,anchor,anchor)?anchor:repNext(r,anchor,anchor);
+ const o1=repNext(r,anchor,addDays(x.last,1));if(!o1)return null;const o2=repNext(r,anchor,addDays(o1,1));if(!o2)return o1;return diff(x.last,o1)<diff(o1,o2)/2?o2:o1}
+const chAnch=x=>(x.unit==='week'&&Array.isArray(x.days)&&x.days.length)||(x.unit==='month'&&['day','nth','last'].includes(x.mon));
+
+function field(f,v,i){const id='f'+i,val=v??f.d??'',req=f.req?' required':'';if(f.t==='repeat')return repField(f,val,id);
   if(f.t==='pick')return optSelect(f,id,val,req,true);
   if(f.t==='scale'){const n=Number(val)||0;return `<div class="fld${f.half?' half':''}"><span>${esc(f.l)}</span><div class="scale" role="radiogroup" aria-label="${esc(f.l)}" data-scalesel="${id}">${f.o.map(([v,e,l])=>`<button type="button" role="radio" aria-checked="${v===n}" data-sv="${v}" class="${v===n?'on':''}"><b>${e}</b><small>${esc(l)}</small></button>`).join('')}</div><input type="hidden" id="${id}" value="${n||''}">${f.h?`<small>${esc(f.h)}</small>`:''}</div>`}
   if(f.t==='friends'){return `<div class="fld"><span>${esc(f.l)}</span>${frPicker(id,Array.isArray(val)?val:[])}${f.h?`<small>${esc(f.h)}</small>`:''}</div>`}
@@ -2057,9 +2138,9 @@ function field(f,v,i){const id='f'+i,val=v??f.d??'',req=f.req?' required':'';
   else inp=`<input id="${id}" type="${f.t||'text'}" value="${esc(val)}"${req}${f.t==='number'?' step="any" min="0" inputmode="decimal"':''}>`;
   return `<label class="fld${f.half?' half':''}"><span>${esc(f.l)}</span>${inp}${f.h?`<small>${esc(f.h)}</small>`:''}</label>`}
 function form(title,fields,v,onSave,onDel,ok){cur={fields,onSave,onDel};$('#dlgT').textContent=title;$('#dlgOk').textContent=ok||'Save';
-  $('#dlgB').innerHTML=fields.map((f,i)=>field(f,v[f.k],i)).join('');const d=$('#dlgDel');d.hidden=!onDel;d.textContent='Delete';d.dataset.arm='';
+  $('#dlgB').innerHTML=fields.map((f,i)=>field(f,v[f.k],i)).join('');$('#dlgB').querySelectorAll('[data-rep]').forEach(repSync);const d=$('#dlgDel');d.hidden=!onDel;d.textContent='Delete';d.dataset.arm='';
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}const f=$('#dlgB input,#dlgB select,#dlgB textarea');f&&f.focus()}
-$('#dlgF').addEventListener('submit',e=>{e.preventDefault();const o={};cur.fields.forEach((f,i)=>{if(f.t==='h'||f.t==='html')return;if(f.t==='stars'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='scale'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='friends'){o[f.k]=[...$('#f'+i).querySelectorAll('[data-fp]')].filter(c=>c.dataset.k==='1').map(c=>c.dataset.fp);return}if(f.t==='tags'){const L=JSON.parse($('#f'+i).dataset.lv);o[f.k]=[...$('#f'+i).querySelectorAll('[data-tn]')].filter(c=>Number(c.dataset.k)>0).map(c=>f.lv?{n:c.dataset.tn,lv:L[Number(c.dataset.k)-1]}:{n:c.dataset.tn});return}if(f.t==='cover'){o[f.k]=$('#f'+i).value;return}if(f.t==='earnlist'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.k,label:li.querySelector('.erl').value.trim(),pts:Math.max(0,Math.round(Number(li.querySelector('.erp').value)||0)),...(li.dataset.auto?{auto:true}:{link:(li.querySelector('.erlink')||{}).value||''})})).filter(e=>e.label);return}if(f.t==='pick'){const el=$('#f'+i);o[f.k]=el.value==='__new'?(el.dataset.prev||''):el.value;o['_opts_'+f.k]=[...el.options].filter(x=>!x.dataset.x).map(x=>x.value).filter(x=>x&&x!=='__new');return}if(f.t==='hlib'){o[f.k]=[...$('#f'+i).querySelectorAll('input:checked')].map(x=>Number(x.value));return}if(f.t==='steps'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.id||uidg(),text:li.querySelector('input').value.trim(),done:li.dataset.done==='1',...(li.querySelector('.stepd')&&li.querySelector('.stepd').value?{date:li.querySelector('.stepd').value}:{})})).filter(x=>x.text);return}if(f.t==='order'){o[f.k]=[...$('#f'+i).children].map(li=>li.dataset.k);return}if(f.t==='sched'){o[f.k]=[1,2,3,4,5,6,0].filter(j=>$('#f'+i+'_'+j).checked).map(j=>({day:j,start:$('#f'+i+'_'+j+'s').value,end:$('#f'+i+'_'+j+'e').value}));return}if(f.t==='days'){o[f.k]=[0,1,2,3,4,5,6].filter(j=>$('#f'+i+'_'+j).checked);return}const el=$('#f'+i);o[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim()});optSave();dlg.close();cur.onSave(o)});
+$('#dlgF').addEventListener('submit',e=>{e.preventDefault();const o={};cur.fields.forEach((f,i)=>{if(f.t==='h'||f.t==='html')return;if(f.t==='stars'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='scale'){o[f.k]=Number($('#f'+i).value)||0;return}if(f.t==='friends'){o[f.k]=[...$('#f'+i).querySelectorAll('[data-fp]')].filter(c=>c.dataset.k==='1').map(c=>c.dataset.fp);return}if(f.t==='tags'){const L=JSON.parse($('#f'+i).dataset.lv);o[f.k]=[...$('#f'+i).querySelectorAll('[data-tn]')].filter(c=>Number(c.dataset.k)>0).map(c=>f.lv?{n:c.dataset.tn,lv:L[Number(c.dataset.k)-1]}:{n:c.dataset.tn});return}if(f.t==='cover'){o[f.k]=$('#f'+i).value;return}if(f.t==='earnlist'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.k,label:li.querySelector('.erl').value.trim(),pts:Math.max(0,Math.round(Number(li.querySelector('.erp').value)||0)),...(li.dataset.auto?{auto:true}:{link:(li.querySelector('.erlink')||{}).value||''})})).filter(e=>e.label);return}if(f.t==='pick'){const el=$('#f'+i);o[f.k]=el.value==='__new'?(el.dataset.prev||''):el.value;o['_opts_'+f.k]=[...el.options].filter(x=>!x.dataset.x).map(x=>x.value).filter(x=>x&&x!=='__new');return}if(f.t==='hlib'){o[f.k]=[...$('#f'+i).querySelectorAll('input:checked')].map(x=>Number(x.value));return}if(f.t==='steps'){o[f.k]=[...$('#f'+i).children].map(li=>({id:li.dataset.id||uidg(),text:li.querySelector('input').value.trim(),done:li.dataset.done==='1',...(li.querySelector('.stepd')&&li.querySelector('.stepd').value?{date:li.querySelector('.stepd').value}:{})})).filter(x=>x.text);return}if(f.t==='order'){o[f.k]=[...$('#f'+i).children].map(li=>li.dataset.k);return}if(f.t==='sched'){o[f.k]=[1,2,3,4,5,6,0].filter(j=>$('#f'+i+'_'+j).checked).map(j=>({day:j,start:$('#f'+i+'_'+j+'s').value,end:$('#f'+i+'_'+j+'e').value}));return}if(f.t==='days'){o[f.k]=[0,1,2,3,4,5,6].filter(j=>$('#f'+i+'_'+j).checked);return}if(f.t==='repeat'){o[f.k]=repRead($('#f'+i));return}const el=$('#f'+i);o[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim()});optSave();dlg.close();cur.onSave(o)});
 $('#dlgX').onclick=()=>dlg.close();
 $('#dlgB').addEventListener('click',e=>{const st=e.target.closest('[data-star]');if(st&&st.closest('[data-starsel]')){const g=st.closest('[data-starsel]'),n=Number(st.dataset.star);$('#'+g.dataset.starsel).value=n||'';g.querySelectorAll('[data-star]').forEach(b=>{const i=Number(b.dataset.star);if(i){b.classList.toggle('on',i<=n);b.setAttribute('aria-checked',i===n)}});g.querySelector('.starclr').textContent=n?'Clear':'Not rated';return}
  const rm=e.target.closest('[data-coverrm]');if(rm){const w=rm.closest('[data-cover]');setCover(w,'');return}});
@@ -2102,8 +2183,8 @@ $('#dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-scopy]')
 $('#dlgDel').onclick=()=>{const b=$('#dlgDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to delete';return}dlg.close();cur.onDel()};
 
 const nn=(o,k)=>o.id?null:k;
-function evForm(e){form(e.id?'Edit event':'New event',[{k:'title',l:'Title',req:1},{k:'date',l:'Date',t:'date',req:1,half:1},{k:'cat',l:'Label',t:'select',fixed:1,o:[...new Set([...evLabels().map(l=>l.name),...(e.cat&&!evLabels().some(l=>l.name===e.cat)?[e.cat]:[])])],half:1},{k:'time',l:'Starts',t:'time',half:1},{k:'end',l:'Ends',t:'time',half:1},{k:'rem',l:'🔔 Remind me',t:'select',o:REM_EV,h:'No start time? It reminds you at your usual reminder time.'},{k:'where',l:'Where'},{k:'notes',l:'Notes',t:'textarea'},...(frOK()&&FR.loaded&&!FR.err&&frAcc().length?[{k:'_inv',l:'👋 Invite friends',t:'friends',h:'They’ll see it on their calendar and can reply going, maybe or can’t go.'},...(e.shid?[{k:'_rs',t:'html',html:evRsvpHtml(e)}]:[])]:[])],{...e,_inv:e.inv||[]},
-  v=>{const inv=v._inv;delete v._inv;delete v._rs;const o={...e,...v,id:e.id||uidg()};delete o._inv;upsert(S.calendar.events,o);queue('calendar');if(frOK()&&inv&&(inv.length||o.shid))frEvSync(find(S.calendar.events,o.id),inv)},e.id&&(()=>{drop(S.calendar.events,e.id);queue('calendar');if(e.shid&&frOK())frDo(sb.from('shared_events').delete().eq('id',e.shid))}))}
+function evForm(e,occ){const sk=!!(e.id&&evRep(e)&&occ&&occ!==e.date);form(e.id?'Edit event':'New event',[{k:'title',l:'Title',req:1},{k:'date',l:'Date',t:'date',req:1,half:1},{k:'cat',l:'Label',t:'select',fixed:1,o:[...new Set([...evLabels().map(l=>l.name),...(e.cat&&!evLabels().some(l=>l.name===e.cat)?[e.cat]:[])])],half:1},{k:'time',l:'Starts',t:'time',half:1},{k:'end',l:'Ends',t:'time',half:1},{k:'rep',l:'Repeats',t:'repeat',units:['none','day','week','month','year'],anchor:'date',until:1,h:e.id&&evRep(e)?'Changes here apply to every date. The date above is when it first happens.':''},...(e.id&&evRep(e)&&occ?[{k:'_skip',l:'Skip just '+fmtD(occ)+' (keep the other dates)',t:'check'}]:[]),{k:'rem',l:'🔔 Remind me',t:'select',o:REM_EV,h:'No start time? It reminds you at your usual reminder time.'},{k:'where',l:'Where'},{k:'notes',l:'Notes',t:'textarea'},...(frOK()&&FR.loaded&&!FR.err&&frAcc().length?[{k:'_inv',l:'👋 Invite friends',t:'friends',h:'They’ll see it on their calendar and can reply going, maybe or can’t go.'},...(e.shid?[{k:'_rs',t:'html',html:evRsvpHtml(e)}]:[])]:[])],{...e,rep:e.rep||{n:1,u:'none'},_inv:e.inv||[]},
+  v=>{const inv=v._inv,skp=v._skip;delete v._inv;delete v._rs;delete v._skip;const o={...e,...v,id:e.id||uidg()};delete o._inv;if(!repOn(o.rep)){delete o.rep;delete o.skip}else if(skp&&occ){o.skip=[...new Set([...(o.skip||[]),occ])].sort();toast('Skipped '+fmtD(occ))}upsert(S.calendar.events,o);queue('calendar');if(frOK()&&inv&&(inv.length||o.shid))frEvSync(find(S.calendar.events,o.id),inv)},e.id&&(()=>{drop(S.calendar.events,e.id);queue('calendar');if(e.shid&&frOK())frDo(sb.from('shared_events').delete().eq('id',e.shid))}))}
 function evRsvpHtml(e){const iv=FR.invites.filter(i=>i.event_id===e.shid);if(!iv.length)return'';const L={going:'✅ Going',maybe:'🤔 Maybe',declined:'❌ Can’t go',invited:'⏳ No reply yet'};return `<div class="frrsl">${iv.map(i=>`<span>${esc(frName(i.user_id))}: ${L[i.status]||i.status}</span>`).join('')}</div>`}
 function asForm(a){form(a.id?'Edit assignment':'New assignment',[{k:'title',l:'Title',req:1},{k:'course',l:'Class or course',t:'select',o:[['','No class or course'],...S.studies.courses.map(c=>[c.id,c.name]),...eClasses().map(o=>[o.x.id,o.x.title+(o.x.code?' ('+o.x.code+')':'')+' · '+o.s.name])],half:1},{k:'type',l:'Type',t:'select',o:[...ATYPES.map(t=>[t,t+' · '+PTS.as[t]+' pts']),...(a.type&&!ATYPES.includes(a.type)?[[a.type,a.type+' · '+asPts(a)+' pts']]:[])],half:1},{k:'due',l:'Due date',t:'date',half:1},{k:'time',l:'Time',t:'time',half:1},{k:'grade',l:'Grade',half:1,h:'Optional'},{k:'done',l:'Completed',t:'check'},{k:'notes',l:'Notes',t:'textarea'}],a,
   v=>{const o={...a,...v,id:a.id||uidg()};upsert(S.studies.assignments,o);queue('studies');earn('a:'+o.id,asPts(o),!!o.done,o.title,'Education')},a.id&&(()=>{drop(S.studies.assignments,a.id);queue('studies')}))}
@@ -2151,7 +2232,7 @@ function sample(){const t=today(),D=n=>addDays(t,n),T0=pd(t),pm=d=>ymd(new Date(
 const A={
  'edit-holiday':()=>toast('Holidays are added automatically. To hide them, tap the Holidays label and delete it.'),
  'add-label':()=>labelForm({}),'restore-label':b=>{const l=find(S.calendar.labels,b.dataset.id);if(l){delete l.off;queue('calendar');toast(l.name+' is back on the calendar')}},'edit-tablink':b=>openTabItem(b.dataset.id),'edit-label':b=>{const l=find(S.calendar.labels,b.dataset.id);l&&labelForm(l)},
- 'add-event':b=>evForm({date:b.dataset.d||today(),cat:b.dataset.cat||(evLabels()[0]||{}).name||'Personal'}),'edit-event':b=>{const e=find(S.calendar.events,b.dataset.id);e&&evForm(e)},
+ 'add-event':b=>evForm({date:b.dataset.d||today(),cat:b.dataset.cat||(evLabels()[0]||{}).name||'Personal'}),'edit-event':b=>{const e=find(S.calendar.events,b.dataset.id);e&&evForm(e,b.dataset.d)},
  'add-reward':b=>rewardForm(b.dataset.a,{}),'edit-reward':b=>{const r=find(S.rewards.all.rewards,b.dataset.id);r&&rewardForm(b.dataset.a,r)},
  'redeem':b=>{const a=b.dataset.a,r=find(S.rewards.all.rewards,b.dataset.id);if(!r||balance(a)<r.cost)return;form('Redeem '+r.name+'?',[],{},()=>{S.rewards.all.redeemed.push({id:uidg(),name:r.name,cost:Number(r.cost),date:today()});queue('rewards');burst();toast('Enjoy your '+r.name+'! You earned it.')},null,'Redeem for '+r.cost+' points')},
  'pgrp':b=>{pGrp=b.dataset.g;render()},
@@ -2487,7 +2568,7 @@ const ZN={
  calday:{accept:['event','study','bill','income','bday','chore'],drop:(type,id,date)=>{
   if(!date)return;
   if(type==='chore'){const c=find(S.chores.items,id);if(c&&c.due!==date){c.due=date;moved('chores',date)}return}
-  if(type==='event'){const e=find(S.calendar.events,id);if(e&&e.date!==date){e.date=date;moved('calendar',date)}}
+  if(type==='event'){const e=find(S.calendar.events,id);if(e&&evRep(e)){toast('This event repeats. Open it to change its dates.');render();return}if(e&&e.date!==date){e.date=date;moved('calendar',date)}}
   else if(type==='study'){const a=find(S.studies.assignments,id);if(a&&a.due!==date){a.due=date;moved('studies',date)}}
   else if(type==='bill'||type==='income'){const b=find(type==='bill'?S.money.bills:S.money.income,id);if(b&&fKey(b.freq)==='single'){if(b.date!==date){b.date=date;moved('money',date)}}else toast('That one repeats, so change its date by editing it')}
   else toast("Birthdays can't be moved here. Edit the person to change theirs.")}}
@@ -2882,7 +2963,7 @@ Object.assign(A,{'go-friends':()=>{location.hash='friends'},'fr-reload':()=>frLo
  'ib-accept':b=>{const x=FR.inbox.find(y=>y.id===b.dataset.id);x&&frAccept(x)},
  'ib-dismiss':b=>{FR.inbox=FR.inbox.filter(y=>y.id!==b.dataset.id);frRender();frDo(sb.from('inbox').delete().eq('id',b.dataset.id))},
  'res-send':b=>frSendForm({kind:'resume',s:b.dataset.s})});
-if(location.hostname==='localhost')window.__gt={remSchedule,queue,evForm,get S(){return S},FR,frLoad};
+if(location.hostname==='localhost')window.__gt={remSchedule,queue,evForm,itemsIn,chNext,hbSched,repText,get S(){return S},FR,frLoad};
 init();
 }
 </script>
