@@ -1140,24 +1140,32 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='M
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const hosted=()=>!window.claude&&/^https?:$/.test(location.protocol);
 let swReg=null;
-async function swInit(){if(swReg)return swReg;if(!hosted()||!('serviceWorker' in navigator))return null;try{swReg=await navigator.serviceWorker.register('sw.js');return swReg}catch(e){return null}}
+let swErr='';
+async function swInit(){if(swReg)return swReg;if(!hosted()||!('serviceWorker' in navigator))return null;try{swReg=await navigator.serviceWorker.register('sw.js');return swReg}catch(e){swErr=e&&(e.message||e.name)||'unknown error';return null}}
 if(hosted()){swInit();try{navigator.serviceWorker.addEventListener('message',e=>{const u=e.data&&e.data.nav;if(u&&u.startsWith('#'))location.hash=u})}catch(e){}
  [['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']].forEach(([r,h])=>{if(!document.querySelector('link[rel="'+r+'"]')){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}});
  [['apple-mobile-web-app-capable','yes'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-title','Get It Together'],['theme-color','#7c5cff']].forEach(([n,c])=>{if(!document.querySelector('meta[name="'+n+'"]')){const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m)}})}
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const devName=()=>{const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad/.test(u)||isIOS?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Computer')+(standalone()?' app':' browser')};
 async function pushState(){if(window.claude)return'claude';if(!hosted()||mode!=='sb')return'local';
- if(!pushCan())return isIOS&&!standalone()?'install':'unsupported';if(Notification.permission==='denied')return'denied';
+ if(!pushCan())return isIOS&&!standalone()?'install':isIOS?'oldios':'unsupported';if(Notification.permission==='denied')return'denied';
  const r=await swInit();const sub=r&&await r.pushManager.getSubscription().catch(()=>null);return sub&&Notification.permission==='granted'?'on':'off'}
-async function pushOn(){const st=await pushState();if(st==='claude'||st==='local'||st==='install'||st==='unsupported'||st==='denied')return st;
- const perm=await Notification.requestPermission();if(perm!=='granted')return perm==='denied'?'denied':'off';
- const r=await swInit();if(!r)return'unsupported';await navigator.serviceWorker.ready;
- const{data:key,error}=await sb.rpc('get_vapid_public');if(error)return'noserver';if(!key)return'warming';
- let sub=await r.pushManager.getSubscription();
- if(sub){const k=sub.options&&sub.options.applicationServerKey,a=k?new Uint8Array(k):null,b=ub64(key);if(!a||a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe();sub=null}}
- if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});
- const j=sub.toJSON(),res=await sb.rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_device:devName()});if(res.error)return'noserver';
- if(!NOTIF().on){NOTIF().on=true;queue('ui')}await pushSync();return'on'}
+let pushErr='';
+async function pushOn(permP){let step='checking this device';const fail=(st,e)=>{pushErr=st+(e?': '+(e.message||e.name||String(e)):'');console.warn('Notifications:',pushErr,e);return'fail'};
+ try{
+  if(window.claude)return'claude';if(!hosted()||mode!=='sb')return'local';
+  if(!pushCan())return isIOS&&!standalone()?'install':isIOS?'oldios':'unsupported';
+  step='asking for permission';let perm=Notification.permission;if(perm==='default')perm=await(permP||Notification.requestPermission());
+  if(perm==='denied')return'denied';if(perm!=='granted')return'dismissed';
+  step='starting the notification helper (sw.js)';const r=await swInit();if(!r)return fail(step,swErr||'sw.js could not be loaded');
+  await Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('timed out')),15000))]);
+  step='getting the server key';const{data:key,error}=await sb.rpc('get_vapid_public');if(error)return fail(step,error);if(!key)return'warming';
+  step='registering this device';let sub=await r.pushManager.getSubscription();
+  if(sub){const k=sub.options&&sub.options.applicationServerKey,x=k?new Uint8Array(k):null,y=ub64(key);if(!x||x.length!==y.length||x.some((v,i)=>v!==y[i])){await sub.unsubscribe();sub=null}}
+  if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});
+  step='saving this device to your account';const j=sub.toJSON(),res=await sb.rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_device:devName()});if(res.error)return fail(step,res.error);
+  if(!NOTIF().on){NOTIF().on=true;queue('ui')}await pushSync();return'on'
+ }catch(e){return fail(step,e)}}
 async function pushOff(quiet){try{const r=hosted()&&swReg;const sub=r&&await r.pushManager.getSubscription();if(sub){if(sb&&sbUser)await sb.rpc('remove_push_sub',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){if(!quiet)throw e}}
 async function pushTest(){const{error}=await sb.from('push_queue').insert({user_id:sbUser.id,fire_at:new Date().toISOString(),title:'🔔 Get It Together',body:'Notifications are working. You’re all set!',url:'#today',tag:'test'});return error?'noserver':'test'}
 let pushT=null,pushBusy=false;
@@ -1173,12 +1181,15 @@ const NSTAT={
  install:['📲','Add the app to your Home Screen first','On iPhone, notifications only work in the Home Screen app. In Safari tap Share → Add to Home Screen, then open Get It Together from that icon and come back here.',''],
  unsupported:['⚠️','This browser can’t show notifications','Try Safari on iPhone (from the Home Screen app), or Chrome, Edge or Safari on a computer.',''],
  denied:['🔕','Notifications are blocked','',''],
+ dismissed:['🔕','Permission wasn’t given','The “Allow notifications?” question was closed without an answer. Tap below to ask again, then choose Allow.','<button type="button" class="btn" data-nact="on">Turn on notifications</button>'],
+ oldios:['📱','Update your iPhone first','Notifications for Home Screen apps need iOS 16.4 or newer. Update in Settings → General → Software Update, then open the app from its Home Screen icon again.',''],
+ fail:['⚠️','Couldn’t turn on notifications','','<button type="button" class="btn" data-nact="on">Try again</button>'],
  off:['🔕','Notifications are off on this device','Turn them on to get reminders on this phone or computer, even when the app is closed.','<button type="button" class="btn" data-nact="on">Turn on notifications</button>'],
  on:['🔔','Notifications are on for this device','Reminders arrive even when the app is closed. Each phone or computer you use needs its own switch.','<button type="button" class="btn ghost sm" data-nact="test">Send a test</button><button type="button" class="btn ghost sm" data-nact="off">Turn off on this device</button>'],
  warming:['⏳','Almost ready','The notification server is finishing its first-time setup. Try again in about a minute.','<button type="button" class="btn" data-nact="on">Try again</button>'],
  noserver:['⚠️','The notification server isn’t set up yet','Whoever runs this app needs to finish the notification setup in Supabase.','<button type="button" class="btn ghost sm" data-nact="on">Try again</button>'],
  test:['✅','Test sent','It should arrive within about a minute. You can close the app to see it on your lock screen.','<button type="button" class="btn ghost sm" data-nact="off">Turn off on this device</button>']};
-function nstatHtml(k){const x=NSTAT[k]||NSTAT.off,dn=k==='denied'?(isIOS?'Open your iPhone’s Settings → Notifications → Get It Together and allow notifications, then come back.':'Allow notifications for this site in your browser’s settings (the icon next to the address bar), then try again.'):x[2];
+function nstatHtml(k){const x=NSTAT[k]||NSTAT.off,dn=k==='fail'?'It stopped while '+String(pushErr||'starting up').replace(/[.\s]+$/,'')+'. Send this message to whoever set up the app if trying again doesn’t help.':k==='denied'?(isIOS?'Open your iPhone’s Settings → Notifications → Get It Together and allow notifications, then come back.':'Allow notifications for this site in your browser’s settings (the icon next to the address bar), then try again.'):x[2];
  return `<div class="nstat" data-k="${k}"><span class="nic">${x[0]}</span><div><b>${esc(x[1])}</b><p class="sm mute">${esc(dn)}</p>${x[3]?`<div class="nbtns">${x[3]}</div>`:''}</div></div>`}
 function nupHtml(){const L=remSchedule().slice(0,15),t0=today();
  if(!L.length)return '<p class="nh">Coming up</p><p class="sm mute">No reminders yet. Open an event, chore, habit, bill or savings goal and choose <b>🔔 Remind me</b>.</p>';
@@ -2390,8 +2401,8 @@ $('#dlgB').addEventListener('click',e=>{const fp=e.target.closest('[data-fp]');i
  const ad=e.target.closest('[data-tagadd]');if(ad){tagAdd(ad.dataset.tagadd)}});
 function tagAdd(id){const inp=$('[data-tagin="'+id+'"]'),box=$('#'+id),n=inp.value.trim();if(!n)return;const L=JSON.parse(box.dataset.lv),ex=[...box.querySelectorAll('[data-tn]')].find(x=>x.dataset.tn.toLowerCase()===n.toLowerCase());if(ex){if(ex.dataset.k==='0')ex.outerHTML=tagChip(ex.dataset.tn,1,L.length>1?L:null)}else box.insertAdjacentHTML('beforeend',tagChip(n,1,L.length>1?L:null));inp.value='';inp.focus()}
 $('#dlgB').addEventListener('keydown',e=>{const i=e.target.closest('[data-tagin]');if(i&&e.key==='Enter'){e.preventDefault();e.stopPropagation();tagAdd(i.dataset.tagin)}},true);
-$('#dlgB').addEventListener('click',async e=>{const b=e.target.closest('[data-nact]');if(!b)return;const box=$('#nstatbox');b.disabled=true;b.textContent='Working…';let k;
- try{k=b.dataset.nact==='on'?await pushOn():b.dataset.nact==='off'?(await pushOff(),'off'):await pushTest()}catch(err){console.warn(err);k='noserver'}
+$('#dlgB').addEventListener('click',async e=>{const b=e.target.closest('[data-nact]');if(!b)return;let permP=null;if(b.dataset.nact==='on'&&'Notification' in window&&Notification.permission==='default'&&!window.claude){try{permP=Notification.requestPermission()}catch(x){}}const box=$('#nstatbox');b.disabled=true;b.textContent='Working…';let k;
+ try{k=b.dataset.nact==='on'?await pushOn(permP):b.dataset.nact==='off'?(await pushOff(),'off'):await pushTest()}catch(err){pushErr=(err&&(err.message||err.name))||String(err);console.warn(err);k='fail'}
  if(box)box.innerHTML=nstatHtml(k);if(k==='on')toast('Notifications are on 🔔')});
 Object.assign(A,{'rw-adjust':()=>rwAdjust(),'rw-reset':()=>rwReset(),'add-wres':()=>resNew(),'res-dup':b=>{const s=find(S.work.sections,b.dataset.s);s&&resNew(s)},
  'res-basic':b=>{const s=find(S.work.sections,b.dataset.s);s&&resBasic(s)},'res-exp':b=>{const s=find(S.work.sections,b.dataset.s);s&&resExp(s,b.dataset.id?find(rR(s).exp,b.dataset.id)||{}:{})},'res-edu':b=>{const s=find(S.work.sections,b.dataset.s);s&&resEdu(s,b.dataset.id?find(rR(s).edu,b.dataset.id)||{}:{})},'res-skills':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSkills(s)},'res-sec':b=>{const s=find(S.work.sections,b.dataset.s);s&&resSecItem(s,b.dataset.id?find(rR(s).secs,b.dataset.id)||{}:{})},'res-import':b=>{const s=find(S.work.sections,b.dataset.s);s&&resImport(s)},'res-tpl':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.tpl=b.dataset.v;delete rR(s).style.font;queue('work');render()}},'res-col':b=>{const s=find(S.work.sections,b.dataset.s);if(s){rR(s).style.color=b.dataset.v;queue('work');render()}},
